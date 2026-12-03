@@ -203,7 +203,7 @@ export const translations: Record<string, { en: string; tr: string }> = {
   "بطاقة الولاء": { en: "Loyalty card", tr: "Sadakat kartı" },
   "٥ حلاقات، والسادسة هدية": {
     en: "Five haircuts, the sixth is free",
-    tr: "Beş saç kesimi, altıncısı hediye",
+    tr: "Beş saç kesiminden sonra altıncısı ücretsiz",
   },
   "انضم للولاء": {
     en: "Joined the loyalty program",

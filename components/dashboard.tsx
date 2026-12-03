@@ -162,13 +162,15 @@ export async function LoyaltyCard({
   shop,
   stamps,
   children,
+  languageCookie = "wafa-language",
 }: {
   name: string;
   shop: string;
   stamps: number;
   children?: React.ReactNode;
+  languageCookie?: string;
 }) {
-  const { t, lang } = await getI18n();
+  const { t, lang } = await getI18n(languageCookie);
   return (
     <div className="loyalty-card">
       <div className="card-top">

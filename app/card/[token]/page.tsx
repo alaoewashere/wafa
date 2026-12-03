@@ -47,7 +47,12 @@ export default async function Card({
             shop={shop}
             wallet={walletReady()}
           >
-            <LoyaltyCard name={data.name} shop={shop} stamps={data.stamps}>
+            <LoyaltyCard
+              name={data.name}
+              shop={shop}
+              stamps={data.stamps}
+              languageCookie="wafa-card-language"
+            >
               <div className="qr-inset">
                 <QR value={process.env.APP_URL + "/s/" + data.stamp_token} />
                 <p>{t("خلّي الحلاق يمسح رمزك ليضيف الختم.")}</p>
