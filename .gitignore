@@ -7,6 +7,12 @@ node_modules/
 test-results/
 playwright-report/
 supabase/.temp/
+*.cer
+*.pem
+*.p12
+*.p8
+*.key
+*.csr
 
 # Supplied source references stay local; approved production assets are in public/brand.
 how the  wafa dashboard should be/
