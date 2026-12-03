@@ -41,25 +41,7 @@ export default async function Preview({
   let body: React.ReactNode;
   switch (screen) {
     case "overview":
-      body = (
-        <Overview
-          w={w}
-          metrics={{
-            rating: 4.5,
-            reviews: 2,
-            maps: 3,
-            wallet: 4,
-            recent: [
-              {
-                rating: 5,
-                tags: ["easy"],
-                comment: "Synthetic review",
-                created_at: "2026-12-03T12:00:00Z",
-              },
-            ],
-          }}
-        />
-      );
+      body = <Overview w={w} />;
       break;
     case "customer-card":
     case "card-language":
@@ -120,7 +102,25 @@ export default async function Preview({
       body = <ShopQR w={w} />;
       break;
     case "reports":
-      body = <Reports w={w} />;
+      body = (
+        <Reports
+          w={w}
+          metrics={{
+            rating: 4.5,
+            reviews: 2,
+            maps: 3,
+            wallet: 4,
+            recent: [
+              {
+                rating: 5,
+                tags: ["easy"],
+                comment: "Synthetic review",
+                created_at: "2026-12-03T12:00:00Z",
+              },
+            ],
+          }}
+        />
+      );
       break;
     case "settings":
       body = <Settings w={w} />;

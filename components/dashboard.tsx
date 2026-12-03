@@ -196,10 +196,12 @@ export async function Activity({
   events,
   customers,
   zone,
+  compact = false,
 }: {
   events: StampEvent[];
   customers: Customer[];
   zone: string;
+  compact?: boolean;
 }) {
   const { t, lang } = await getI18n();
   const names: Record<string, string> = {
@@ -209,8 +211,9 @@ export async function Activity({
     undo: t("تم التراجع عن ختم"),
     redeem: t("استلم حلاقة مجانية"),
   };
-  return events.length ? (
-    <div className="activity">
+  if (!events.length) return <Empty />;
+  const list = (
+    <div className={compact ? "activity activity-compact" : "activity"}>
       {events.map((e) => (
         <div className="activity-row" key={e.id}>
           <span className="event-icon">
@@ -232,17 +235,21 @@ export async function Activity({
         </div>
       ))}
     </div>
+  );
+  return compact ? (
+    <div
+      className="activity-scroll"
+      role="region"
+      aria-label={t("سجل العمليات")}
+      tabIndex={0}
+    >
+      {list}
+    </div>
   ) : (
-    <Empty />
+    list
   );
 }
-export async function Overview({
-  w,
-  metrics,
-}: {
-  w: Workspace;
-  metrics?: ReviewMetrics;
-}) {
+export async function Overview({ w }: { w: Workspace }) {
   const { t, lang } = await getI18n();
   const today = dayKey(new Date(), w.shop.timezone);
   const stats = [
@@ -345,7 +352,6 @@ export async function Overview({
           )}
         </section>
       </div>
-      {metrics && <ReviewAnalytics data={metrics} />}
     </>
   );
 }
@@ -578,7 +584,13 @@ export async function ShopQR({ w }: { w: Workspace }) {
     </>
   );
 }
-export async function Reports({ w }: { w: Workspace }) {
+export async function Reports({
+  w,
+  metrics,
+}: {
+  w: Workspace;
+  metrics: ReviewMetrics;
+}) {
   const { t, lang } = await getI18n();
   const days = weekCounts(w.events, w.shop.timezone);
   const max = Math.max(1, ...days.map((d) => d.count));
@@ -588,6 +600,7 @@ export async function Reports({ w }: { w: Workspace }) {
         title={t("التقارير والسجل")}
         subtitle={t("تابع زيارات الزبائن والأختام والمكافآت بمكان واحد.")}
       />
+      <ReviewAnalytics data={metrics} />
       <div className="columns">
         <section className="panel">
           <h2>{t("سجل العمليات")}</h2>
@@ -599,6 +612,7 @@ export async function Reports({ w }: { w: Workspace }) {
             events={w.events}
             customers={w.customers}
             zone={w.shop.timezone}
+            compact
           />
         </section>
         <section className="panel">

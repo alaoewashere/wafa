@@ -2,6 +2,7 @@ import { VisitCalendar, type Visit } from "@/components/visit-calendar";
 import { dayKey } from "@/lib/time";
 import { getI18n } from "@/lib/i18n-server";
 import { workspace, verifiedUser } from "@/lib/workspace";
+import type { ReviewMetrics } from "@/components/review-analytics";
 import {
   Shell,
   Overview,
@@ -36,11 +37,7 @@ export default async function Dashboard({
     .select("id,name_ar,name_en");
   let screen: React.ReactNode;
   if (!key) {
-    const { data: metrics, error } = await client.rpc("review_analytics", {
-      s: w.shop.id,
-    });
-    if (error) throw Error("Review analytics unavailable");
-    screen = <Overview w={w} metrics={metrics} />;
+    screen = <Overview w={w} />;
   } else if (key === "customers") {
     const today = dayKey(new Date(), w.shop.timezone);
     const requested = search.month ?? today.slice(0, 7);
@@ -106,8 +103,13 @@ export default async function Dashboard({
     screen = <Details w={w} c={c} token={token} />;
   } else if (key === "rewards") screen = <Rewards w={w} />;
   else if (key === "qr") screen = <ShopQR w={w} />;
-  else if (key === "reports") screen = <Reports w={w} />;
-  else if (key === "settings") screen = <Settings w={w} />;
+  else if (key === "reports") {
+    const { data: metrics, error } = await client.rpc("review_analytics", {
+      s: w.shop.id,
+    });
+    if (error) throw Error("Review analytics unavailable");
+    screen = <Reports w={w} metrics={metrics as ReviewMetrics} />;
+  } else if (key === "settings") screen = <Settings w={w} />;
   else notFound();
   return (
     <Shell

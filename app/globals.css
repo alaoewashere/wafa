@@ -612,6 +612,31 @@ nav a.active {
   font-size: 11px;
   color: #66655f;
 }
+.activity-scroll {
+  max-height: 430px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-color: #c9c7c2 transparent;
+  scrollbar-width: thin;
+}
+.activity-compact .activity-row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 8px;
+  padding: 9px 0;
+}
+.activity-compact .activity-row > div {
+  min-width: 0;
+}
+.activity-compact .activity-row time {
+  margin-inline-start: 0;
+  white-space: nowrap;
+}
+@media (max-width: 760px) {
+  .activity-scroll {
+    max-height: 55vh;
+  }
+}
 .event-icon {
   padding: 5px;
   background: #f3f2ef;
@@ -1859,7 +1884,7 @@ summary {
   color: #55544f;
 }
 .review-analytics {
-  margin-top: 24px;
+  margin-top: 0;
 }
 .sr-only {
   position: absolute;
