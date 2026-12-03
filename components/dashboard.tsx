@@ -11,7 +11,9 @@ import {
   Scissors,
   Star,
   LogOut,
+  Camera,
 } from "lucide-react";
+import { CameraScanner } from "./camera-scanner";
 import { signOut, selectWorkspace } from "@/app/actions";
 import { AddCustomer, SettingsForm, QRTools, LoyaltyControls } from "./forms";
 import { dayKey, displayTime, weekCounts, qualifyingEvents } from "@/lib/time";
@@ -20,6 +22,7 @@ import QRCode from "qrcode";
 export const navigation = [
   ["", "نظرة عامة", LayoutGrid],
   ["customers", "الزبائن", Users],
+  ["scan", "امسح رمز الزبون", Camera],
   ["rewards", "المكافآت", Gift],
   ["qr", "رمز المحل", QrCode],
   ["reports", "التقارير والسجل", ChartNoAxesCombined],
@@ -284,7 +287,10 @@ export async function Overview({ w }: { w: Workspace }) {
           </h1>
           <p>{t("ختم للحلاقة اليوم، وسبب يخلي زبونك يرجع باچر.")}</p>
           <div className="actions">
-            <Link className="button primary" href="/dashboard/qr">
+            <Link className="button primary" href="/dashboard/scan">
+              <Camera size={18} /> {t("امسح رمز الزبون")}
+            </Link>
+            <Link className="button secondary" href="/dashboard/qr">
               <QrCode size={18} /> {t("رمز انضمام المحل")}
             </Link>
             <Link className="button secondary" href="/dashboard/customers">
@@ -352,6 +358,20 @@ export async function Overview({ w }: { w: Workspace }) {
           )}
         </section>
       </div>
+    </>
+  );
+}
+export async function ScanPage() {
+  const { t } = await getI18n();
+  return (
+    <>
+      <Heading
+        title={t("امسح رمز الزبون")}
+        subtitle={t("امسح رمز بطاقة الزبون لفتح صفحة الختم.")}
+      />
+      <section className="panel scan-panel">
+        <CameraScanner appUrl={process.env.APP_URL ?? ""} />
+      </section>
     </>
   );
 }

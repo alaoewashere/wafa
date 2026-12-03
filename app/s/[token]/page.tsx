@@ -1,6 +1,7 @@
 import { VisitForm } from "@/components/visit-calendar";
 import { dayKey } from "@/lib/time";
 import { db } from "@/lib/supabase";
+import { getI18n } from "@/lib/i18n-server";
 import { redirect, notFound } from "next/navigation";
 import { LoyaltyControls } from "@/components/forms";
 import type { Customer } from "@/lib/types";
@@ -11,6 +12,7 @@ export default async function Scan({
   params: Promise<{ token: string }>;
 }) {
   const { token } = await params;
+  const { t, lang } = await getI18n();
   if (!/^[a-f0-9]{64}$/.test(token)) notFound();
   const client = await db();
   const {
@@ -23,8 +25,8 @@ export default async function Scan({
     return (
       <main className="center">
         <section className="auth-card">
-          <h1>غير متاح</h1>
-          <p>لا تملك صلاحية لهذه البطاقة أو أن الرابط غير صالح.</p>
+          <h1>{t("غير متاح")}</h1>
+          <p>{t("لا تملك صلاحية لهذه البطاقة أو أن الرابط غير صالح.")}</p>
         </section>
       </main>
     );
@@ -40,15 +42,15 @@ export default async function Scan({
       <section className="auth-card scan">
         <img className="setup-logo" src="/brand/wafa-cat-icon.svg" alt="Wafa" />
         <h1>{c.name}</h1>
-        <p>{shop.name_ar}</p>
+        <p>{lang === "ar" ? shop.name_ar : shop.name_en}</p>
         <div className="scan-count" dir="ltr">
           {c.stamps}
           <span> / 5</span>
         </div>
         <p>
           {c.stamps === 5
-            ? "المكافأة جاهزة للاستبدال"
-            : "كل زيارة تقرّبهم من الهدية."}
+            ? t("المكافأة جاهزة للاستبدال")
+            : t("كل زيارة تقرّبهم من الهدية.")}
         </p>
         <VisitForm
           customers={[c]}

@@ -141,6 +141,48 @@ export const translations: Record<string, { en: string; tr: string }> = {
   },
 
   "نظرة عامة": { en: "Overview", tr: "Genel bakış" },
+  "غير متاح": { en: "Unavailable", tr: "Kullanılamıyor" },
+  "لا تملك صلاحية لهذه البطاقة أو أن الرابط غير صالح.": {
+    en: "You do not have access to this card, or the link is invalid.",
+    tr: "Bu karta erişiminiz yok veya bağlantı geçersiz.",
+  },
+  "المكافأة جاهزة للاستبدال": {
+    en: "Reward ready to redeem",
+    tr: "Ödül kullanılmaya hazır",
+  },
+  "كل زيارة تقرّبهم من الهدية.": {
+    en: "Every visit brings them closer to a reward.",
+    tr: "Her ziyaret onları ödüle yaklaştırır.",
+  },
+  "امسح رمز الزبون": { en: "Scan customer QR", tr: "Müşteri QR kodunu tara" },
+  "امسح رمز بطاقة الزبون لفتح صفحة الختم.": {
+    en: "Scan the customer's card QR to open the stamp page.",
+    tr: "Damga sayfasını açmak için müşterinin kart QR kodunu tarayın.",
+  },
+  "افتح الكاميرا": { en: "Open camera", tr: "Kamerayı aç" },
+  "أوقف الكاميرا": { en: "Stop camera", tr: "Kamerayı kapat" },
+  "معاينة الكاميرا": { en: "Camera preview", tr: "Kamera önizlemesi" },
+  "افتح الكاميرا ثم امسح رمز الزبون من بطاقته أو Apple Wallet.": {
+    en: "Open the camera and scan the customer's card or Apple Wallet QR.",
+    tr: "Kamerayı açıp müşterinin kartındaki veya Apple Wallet'taki QR kodunu tarayın.",
+  },
+  "جارٍ فتح الكاميرا…": { en: "Opening camera…", tr: "Kamera açılıyor…" },
+  "وجّه الكاميرا نحو رمز الزبون الشخصي.": {
+    en: "Point the camera at the customer's personal QR.",
+    tr: "Kamerayı müşterinin kişisel QR koduna tutun.",
+  },
+  "امسح رمز الزبون الشخصي من بطاقة وفا.": {
+    en: "Scan the personal QR on the Wafa customer card.",
+    tr: "Wafa müşteri kartındaki kişisel QR kodunu tarayın.",
+  },
+  "الكاميرا تحتاج رابط HTTPS ومتصفحاً يدعمها.": {
+    en: "The camera needs HTTPS and a supported browser.",
+    tr: "Kamera için HTTPS ve desteklenen bir tarayıcı gerekir.",
+  },
+  "تعذّر فتح الكاميرا. اسمح باستخدامها أو امسح الرمز بكاميرا الهاتف.": {
+    en: "Could not open the camera. Allow access or scan with the phone camera.",
+    tr: "Kamera açılamadı. İzin verin veya telefon kamerasıyla tarayın.",
+  },
   الزبائن: { en: "Customers", tr: "Müşteriler" },
   المكافآت: { en: "Rewards", tr: "Ödüller" },
   "رمز المحل": { en: "Shop QR", tr: "İşletme QR kodu" },

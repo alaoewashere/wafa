@@ -12,6 +12,7 @@ import {
   ShopQR,
   Reports,
   Settings,
+  ScanPage,
 } from "@/components/dashboard";
 import { notFound } from "next/navigation";
 export default async function Dashboard({
@@ -102,6 +103,7 @@ export default async function Dashboard({
     if (error) throw Error("QR unavailable");
     screen = <Details w={w} c={c} token={token} />;
   } else if (key === "rewards") screen = <Rewards w={w} />;
+  else if (key === "scan") screen = <ScanPage />;
   else if (key === "qr") screen = <ShopQR w={w} />;
   else if (key === "reports") {
     const { data: metrics, error } = await client.rpc("review_analytics", {
