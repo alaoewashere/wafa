@@ -1438,6 +1438,27 @@ nav a.active {
   border-color: var(--border);
   min-width: 44px;
 }
+.auth-card > .language {
+  width: 88px;
+  min-width: 88px;
+  height: 72px;
+  min-height: 72px;
+  padding: 10px 12px;
+  border: 1px solid #f0ded5;
+  border-radius: 18px;
+  background: #fff;
+  background-image: none;
+  color: #38241f;
+  direction: ltr;
+  text-align: center;
+  font-family: inherit;
+  font-size: 20px;
+  box-shadow: none;
+  cursor: pointer;
+}
+.auth-card > .language[data-language="ar"] {
+  width: 140px;
+}
 .setup-card {
   width: 460px;
   padding-bottom: 36px;
