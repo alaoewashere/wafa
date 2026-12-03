@@ -1,0 +1,219 @@
+"use server";
+import { randomBytes } from "node:crypto";
+import { z } from "zod";
+import { redirect } from "next/navigation";
+import { revalidatePath } from "next/cache";
+import { cookies } from "next/headers";
+import { db } from "@/lib/supabase";
+import { verifiedUser, workspace } from "@/lib/workspace";
+import type { ActionState } from "@/lib/types";
+const name = z.string().trim().min(1).max(100);
+const fields = z.object({
+  en: name,
+  ar: name,
+  branch: name,
+  zone: z.string().refine((v) => {
+    try {
+      new Intl.DateTimeFormat("en", { timeZone: v });
+      return v.includes("/");
+    } catch {
+      return false;
+    }
+  }),
+});
+const safeNext = (v: FormDataEntryValue | null) =>
+  typeof v === "string" && /^\/s\/[a-f0-9]{64}$/.test(v) ? v : "/dashboard";
+export async function authenticate(
+  _: ActionState,
+  form: FormData,
+): Promise<ActionState> {
+  const input = z
+    .object({ email: z.email(), password: z.string().min(8).max(128) })
+    .safeParse(Object.fromEntries(form));
+  if (!input.success)
+    return {
+      error:
+        "تحقق من البريد وكلمة المرور (٨ أحرف على الأقل). / Check your email and password.",
+    };
+  const client = await db();
+  const result = await client.auth.signInWithPassword(input.data);
+  if (!result.error && result.data.user?.email_confirmed_at) {
+    redirect(safeNext(form.get("next")));
+  }
+  // Never use a typed email as identity. A failed login cannot create a workspace.
+  // signUp requires provider email confirmation and never signs in an existing account.
+  const registered = await client.auth.signUp({
+    ...input.data,
+    options: {
+      emailRedirectTo:
+        process.env.APP_URL +
+        "/auth/callback?next=" +
+        encodeURIComponent(safeNext(form.get("next"))),
+    },
+  });
+  if (registered.data.session) {
+    await client.auth.signOut();
+    return {
+      error:
+        "يجب تفعيل تأكيد البريد في إعدادات المصادقة. / Email confirmation must be enabled.",
+    };
+  }
+  return {
+    message:
+      "إذا كانت البيانات مناسبة، ستصلك رسالة تحقق. إن كان لديك حساب، تحقق من كلمة المرور. / Check your inbox to verify a new account, or check your existing password.",
+  };
+}
+export async function setup(
+  _: ActionState,
+  form: FormData,
+): Promise<ActionState> {
+  const parsed = fields.safeParse(Object.fromEntries(form));
+  if (!parsed.success)
+    return { error: "أكمل الحقول الأربعة واختر منطقة زمنية صالحة." };
+  const { client } = await verifiedUser();
+  const { error } = await client.rpc("setup_workspace", parsed.data);
+  if (error)
+    return {
+      error:
+        "تعذّر إنشاء مساحة العمل. تحقق من إعداد قاعدة البيانات وحاول مجدداً.",
+    };
+  redirect("/dashboard");
+}
+export async function signOut() {
+  const client = await db();
+  await client.auth.signOut();
+  redirect("/login");
+}
+export async function selectWorkspace(form: FormData) {
+  const { client, user } = await verifiedUser();
+  const id = String(form.get("shop"));
+  const { data } = await client
+    .from("shop_memberships")
+    .select("shop_id")
+    .eq("shop_id", id)
+    .eq("user_id", user.id)
+    .eq("active", true)
+    .single();
+  if (data)
+    (await cookies()).set("wafa-workspace", id, {
+      httpOnly: true,
+      sameSite: "lax",
+      secure: process.env.APP_URL?.startsWith("https:"),
+    });
+  redirect("/dashboard");
+}
+export async function settings(
+  _: ActionState,
+  form: FormData,
+): Promise<ActionState> {
+  const parsed = fields
+    .extend({ cooldown: z.coerce.number().int().min(0).max(8760) })
+    .safeParse(Object.fromEntries(form));
+  if (!parsed.success) return { error: "تحقق من الحقول والمنطقة الزمنية." };
+  const w = await workspace();
+  const client = await db();
+  const { error } = await client.rpc("save_settings", {
+    s: w.shop.id,
+    ...parsed.data,
+    cooldown: parsed.data.cooldown * 60,
+  });
+  if (error) return { error: "تعذّر الحفظ. تعديل الإعدادات متاح للمالك فقط." };
+  revalidatePath("/dashboard");
+  return { message: "تم حفظ التعديلات" };
+}
+export async function join(
+  _: ActionState,
+  form: FormData,
+): Promise<ActionState> {
+  const parsed = z
+    .object({
+      slug: z.string().regex(/^[a-f0-9]{32}$/),
+      name,
+      phone: z.string().trim().max(32),
+      card: z.string().regex(/^[a-f0-9]{64}$/),
+      stamp: z.string().regex(/^[a-f0-9]{64}$/),
+    })
+    .safeParse(Object.fromEntries(form));
+  if (!parsed.success) return { error: "أدخل اسمك. رقم الهاتف اختياري." };
+  const client = await db();
+  const p = parsed.data;
+  const { error } = await client.rpc("join_customer", {
+    slug: p.slug,
+    customer_name: p.name,
+    phone: p.phone,
+    card_token: p.card,
+    stamp_token: p.stamp,
+  });
+  if (error) return { error: "تعذّر الانضمام الآن. حاول لاحقاً." };
+  redirect("/card/" + p.card);
+}
+export async function addCustomer(
+  _: ActionState,
+  form: FormData,
+): Promise<ActionState> {
+  const w = await workspace();
+  const parsed = z
+    .object({ name, phone: z.string().max(32) })
+    .safeParse(Object.fromEntries(form));
+  if (!parsed.success) return { error: "تحقق من اسم الزبون ورقم الهاتف." };
+  const client = await db();
+  const cardToken = randomBytes(32).toString("hex");
+  const { error } = await client.rpc("join_customer", {
+    slug: w.shop.slug,
+    customer_name: parsed.data.name,
+    phone: parsed.data.phone,
+    card_token: cardToken,
+    stamp_token: randomBytes(32).toString("hex"),
+  });
+  if (error) return { error: "تعذّرت إضافة الزبون." };
+  revalidatePath("/dashboard");
+  redirect("/card/" + cardToken);
+}
+const messages: Record<string, string> = {
+  cooldown: "لم تنتهِ مدة الانتظار بعد.",
+  reward_ready: "المكافأة جاهزة. أكّد الاستبدال قبل إضافة ختم جديد.",
+  not_ready: "المكافأة غير جاهزة للاستبدال.",
+  undo_expired: "انتهت مهلة التراجع أو تغيّرت البطاقة.",
+  stale_version: "تغيّرت البطاقة. حدّث الصفحة قبل المحاولة.",
+  unauthorized: "لا تملك صلاحية لهذا الزبون.",
+  override_reason_required: "اكتب سبب تجاوز الانتظار.",
+};
+export async function loyalty(
+  _: ActionState,
+  form: FormData,
+): Promise<ActionState> {
+  const p = z
+    .object({
+      customer: z.uuid(),
+      action: z.enum(["stamp", "override", "undo", "redeem"]),
+      request: z.uuid(),
+      version: z.coerce.number().int().min(0),
+      reason: z.string().max(500).optional(),
+    })
+    .safeParse(Object.fromEntries(form));
+  if (!p.success) return { error: "طلب غير صالح." };
+  const { client } = await verifiedUser();
+  const { error } = await client.rpc("loyalty_action", {
+    c: p.data.customer,
+    action: p.data.action,
+    request: p.data.request,
+    expected_version: p.data.version,
+    reason: p.data.reason ?? null,
+  });
+  if (error)
+    return {
+      error:
+        messages[error.message] ?? "تعذّرت العملية. حدّث الصفحة وحاول مجدداً.",
+    };
+  revalidatePath("/dashboard", "layout");
+  revalidatePath("/s/[token]", "page");
+  revalidatePath("/card/[token]", "page");
+  return {
+    message:
+      p.data.action === "undo"
+        ? "تم التراجع عن الختم"
+        : p.data.action === "redeem"
+          ? "تم استبدال المكافأة"
+          : "تمت إضافة الختم",
+  };
+}

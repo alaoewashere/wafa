@@ -1,0 +1,156 @@
+[
+  {
+    "screen": "overview",
+    "width": 1360,
+    "overflow": false
+  },
+  {
+    "screen": "customers",
+    "width": 1360,
+    "overflow": false
+  },
+  {
+    "screen": "details",
+    "width": 1360,
+    "overflow": false
+  },
+  {
+    "screen": "rewards",
+    "width": 1360,
+    "overflow": false
+  },
+  {
+    "screen": "qr",
+    "width": 1360,
+    "overflow": false
+  },
+  {
+    "screen": "reports",
+    "width": 1360,
+    "overflow": false
+  },
+  {
+    "screen": "settings",
+    "width": 1360,
+    "overflow": false
+  },
+  {
+    "screen": "brand",
+    "width": 1360,
+    "overflow": false
+  },
+  {
+    "screen": "login",
+    "width": 1360,
+    "overflow": false
+  },
+  {
+    "screen": "setup",
+    "width": 1360,
+    "overflow": false
+  },
+  {
+    "screen": "overview",
+    "width": 390,
+    "overflow": false
+  },
+  {
+    "screen": "customers",
+    "width": 390,
+    "overflow": false
+  },
+  {
+    "screen": "details",
+    "width": 390,
+    "overflow": false
+  },
+  {
+    "screen": "rewards",
+    "width": 390,
+    "overflow": false
+  },
+  {
+    "screen": "qr",
+    "width": 390,
+    "overflow": false
+  },
+  {
+    "screen": "reports",
+    "width": 390,
+    "overflow": false
+  },
+  {
+    "screen": "settings",
+    "width": 390,
+    "overflow": false
+  },
+  {
+    "screen": "brand",
+    "width": 390,
+    "overflow": false
+  },
+  {
+    "screen": "login",
+    "width": 390,
+    "overflow": false
+  },
+  {
+    "screen": "setup",
+    "width": 390,
+    "overflow": false
+  },
+  {
+    "screen": "overview",
+    "width": 320,
+    "overflow": false
+  },
+  {
+    "screen": "customers",
+    "width": 320,
+    "overflow": false
+  },
+  {
+    "screen": "details",
+    "width": 320,
+    "overflow": false
+  },
+  {
+    "screen": "rewards",
+    "width": 320,
+    "overflow": false
+  },
+  {
+    "screen": "qr",
+    "width": 320,
+    "overflow": false
+  },
+  {
+    "screen": "reports",
+    "width": 320,
+    "overflow": false
+  },
+  {
+    "screen": "settings",
+    "width": 320,
+    "overflow": false
+  },
+  {
+    "screen": "brand",
+    "width": 320,
+    "overflow": false
+  },
+  {
+    "screen": "login",
+    "width": 320,
+    "overflow": false
+  },
+  {
+    "screen": "setup",
+    "width": 320,
+    "overflow": false
+  },
+  {
+    "check": "setup language switch preserves input",
+    "passed": true
+  }
+]
