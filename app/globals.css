@@ -1889,21 +1889,6 @@ summary {
 .language-welcome button {
   margin-top: 12px;
 }
-.language-welcome button[data-pending="true"] {
-  position: relative;
-  border-color: var(--wafa-red);
-  background: #fff7f6;
-  opacity: 1;
-}
-.language-welcome button[data-pending="true"]::after {
-  content: "";
-  width: 15px;
-  height: 15px;
-  border: 2px solid var(--wafa-warm-gray);
-  border-top-color: var(--wafa-red);
-  border-radius: 50%;
-  animation: wafa-spin 700ms linear infinite;
-}
 .review-panel {
   height: 100%;
   min-height: 0;

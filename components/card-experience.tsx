@@ -1,6 +1,6 @@
 "use client";
 import { useActionState, useLayoutEffect, useRef, useState } from "react";
-import { chooseCardLanguage, submitReview, openMaps } from "@/app/actions";
+import { submitReview, openMaps } from "@/app/actions";
 import { useLanguage } from "./language";
 import { WalletDownload } from "./wallet-download";
 import type { Locale } from "@/lib/translations";
@@ -11,6 +11,11 @@ const chips = [
   ["confusing", "يحتاج توضيح"],
   ["problem", "واجهت مشكلة"],
 ] as const;
+function saveCardLanguage(language: Locale) {
+  const secure = window.location.protocol === "https:" ? "; Secure" : "";
+  document.cookie = `wafa-card-language=${language}; Path=/; Max-Age=31536000; SameSite=Lax${secure}`;
+  window.location.reload();
+}
 function MapsStep({
   token,
   available,
@@ -126,7 +131,6 @@ export function CardExperience({
 }) {
   const { t, lang } = useLanguage();
   const [back, setBack] = useState(false);
-  const [pendingLanguage, setPendingLanguage] = useState<Locale | null>(null);
   const [frontHeight, setFrontHeight] = useState<number>();
   const [frontStackHeight, setFrontStackHeight] = useState<number>();
   const frontFace = useRef<HTMLDivElement>(null);
@@ -171,47 +175,39 @@ export function CardExperience({
         <img src="/brand/wafa-cat-logo-dark.svg" alt="Wafa" />
         <h1>Choose your language</h1>
         <p>اختر لغتك · Dilinizi seçin</p>
-        <form action={chooseCardLanguage}>
-          <input type="hidden" name="token" value={token} />
+        <div>
           {[
             ["en", "English"],
             ["tr", "Türkçe"],
             ["ar", "العربية"],
           ].map(([code, label]) => (
             <button
+              type="button"
               className="secondary full"
-              name="language"
-              value={code}
               key={code}
-              disabled={pendingLanguage !== null}
-              aria-busy={pendingLanguage === code}
-              data-pending={pendingLanguage === code || undefined}
-              onClick={() => setPendingLanguage(code as Locale)}
+              onClick={() => saveCardLanguage(code as Locale)}
             >
               {label}
             </button>
           ))}
-        </form>
+        </div>
       </section>
     );
   return (
     <>
-      <form action={chooseCardLanguage} className="card-language">
-        <input type="hidden" name="token" value={token} />
+      <div className="card-language">
         <select
           aria-label="Language / Dil / اللغة"
-          name="language"
           defaultValue={lang}
-          onChange={(e) => e.currentTarget.form?.requestSubmit()}
+          onChange={(event) =>
+            saveCardLanguage(event.currentTarget.value as Locale)
+          }
         >
           <option value="tr">TR</option>
           <option value="en">EN</option>
           <option value="ar">AR</option>
         </select>
-        <noscript>
-          <button>{t("حفظ")}</button>
-        </noscript>
-      </form>
+      </div>
       <div
         className="card-flip-face"
         key={back ? "back" : "front"}
