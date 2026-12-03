@@ -1503,3 +1503,7 @@ nav a.active {
     border: 0;
   }
 }
+
+.owner-language {width:100%;margin:10px 0 16px;min-height:44px;}
+[dir="ltr"] .hero h1 {line-height:1.2;letter-spacing:-1px;}
+@media(max-width:760px){[dir="ltr"] .shop-context{left:auto;right:14px;} .owner-language{max-width:220px;} .hero-copy,.panel,.content{min-width:0;} }

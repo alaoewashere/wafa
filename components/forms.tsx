@@ -1,4 +1,5 @@
 "use client";
+import { useLanguage, LanguageSelect } from "./language";
 import { useActionState, useState } from "react";
 import {
   authenticate,
@@ -59,16 +60,17 @@ const copy = {
 };
 const TIME_ZONES = ["Europe/Istanbul", "Asia/Riyadh", "UTC"] as const;
 export function Feedback({ state }: { state: ActionState }) {
+  const { t, lang: locale } = useLanguage();
   return (
     <>
       {state.error && (
         <p className="feedback error" role="alert">
-          {state.error}
+          {t(state.error)}
         </p>
       )}
       {state.message && (
         <p className="feedback" role="status">
-          {state.message}
+          {t(state.message)}
         </p>
       )}
     </>
@@ -94,6 +96,7 @@ function FieldInput({
   invalidMessage = "تحقق من القيمة المدخلة",
   ...props
 }: FieldInputProps) {
+  const { t, lang: locale } = useLanguage();
   const [error, setError] = useState("");
   return (
     <label className={error ? "form-field has-error" : "form-field"}>
@@ -105,8 +108,8 @@ function FieldInput({
           event.preventDefault();
           setError(
             event.currentTarget.validity.valueMissing
-              ? requiredMessage
-              : invalidMessage,
+              ? t(requiredMessage)
+              : t(invalidMessage),
           );
         }}
         onInput={() => setError("")}
@@ -135,6 +138,7 @@ function FieldSelect({
   children,
   ...props
 }: FieldSelectProps) {
+  const { t, lang: locale } = useLanguage();
   const [error, setError] = useState("");
   return (
     <label className={error ? "form-field has-error" : "form-field"}>
@@ -144,7 +148,7 @@ function FieldSelect({
         aria-invalid={error ? true : undefined}
         onInvalid={(event) => {
           event.preventDefault();
-          setError(requiredMessage);
+          setError(t(requiredMessage));
         }}
         onChange={() => setError("")}
       >
@@ -168,8 +172,9 @@ export function AuthForm({
   next?: string;
   verificationError?: boolean;
 }) {
-  const [lang, setLang] = useState<"ar" | "en" | "tr">("ar");
-  const t = copy[lang];
+  const { t, lang: locale } = useLanguage();
+  const { lang } = useLanguage();
+  const authCopy = copy[lang];
   const [state, action, pending] = useActionState(
     kind === "login" ? authenticate : setup,
     {},
@@ -179,16 +184,7 @@ export function AuthForm({
       className={"auth-card " + (kind === "setup" ? "setup-card" : "")}
       dir={lang === "ar" ? "rtl" : "ltr"}
     >
-      <select
-        className="language"
-        aria-label="Language / Dil / اللغة"
-        value={lang}
-        onChange={(e) => setLang(e.target.value as "ar" | "en" | "tr")}
-      >
-        <option value="ar">AR</option>
-        <option value="en">EN</option>
-        <option value="tr">TR</option>
-      </select>
+      <LanguageSelect className="language" />
       {kind === "login" ? (
         <img
           className="auth-logo"
@@ -198,14 +194,14 @@ export function AuthForm({
       ) : (
         <img className="setup-logo" src="/brand/wafa-cat-icon.svg" alt="Wafa" />
       )}
-      <h1>{kind === "login" ? t.welcome : t.setup}</h1>
-      <p>{kind === "login" ? t.intro : t.setupIntro}</p>
+      <h1>{kind === "login" ? authCopy.welcome : authCopy.setup}</h1>
+      <p>{kind === "login" ? authCopy.intro : authCopy.setupIntro}</p>
       <form action={action}>
         {kind === "login" ? (
           <>
             <input type="hidden" name="next" value={next} />
             <FieldInput
-              label={t.email}
+              label={authCopy.email}
               type="email"
               dir="ltr"
               name="email"
@@ -229,7 +225,7 @@ export function AuthForm({
               }
             />
             <FieldInput
-              label={t.password}
+              label={authCopy.password}
               type="password"
               name="password"
               minLength={6}
@@ -253,14 +249,18 @@ export function AuthForm({
             />
           </>
         ) : (
-          <WorkspaceFields t={t} />
+          <WorkspaceFields t={authCopy} />
         )}
         <Feedback state={state} />
         {verificationError && (
-          <p role="alert">تعذّر التحقق من الرابط. اطلب رسالة جديدة.</p>
+          <p role="alert">{t("تعذّر التحقق من الرابط. اطلب رسالة جديدة.")}</p>
         )}
         <button className="primary full" disabled={pending}>
-          {pending ? "…" : kind === "login" ? t.continue : t.create}
+          {pending
+            ? "…"
+            : kind === "login"
+              ? authCopy.continue
+              : authCopy.create}
         </button>
       </form>
     </section>
@@ -275,6 +275,7 @@ function WorkspaceFields({
   shop?: Shop;
   branch?: string;
 }) {
+  const { lang: locale } = useLanguage();
   return (
     <>
       <FieldInput
@@ -288,7 +289,9 @@ function WorkspaceFields({
         requiredMessage={
           t.en === copy.ar.en
             ? "اكتب اسم المحل بالإنكليزي"
-            : "Enter the shop name"
+            : locale === "tr"
+              ? "İşletme adını girin"
+              : "Enter the shop name"
         }
       />
       <FieldInput
@@ -302,18 +305,30 @@ function WorkspaceFields({
         requiredMessage={
           t.en === copy.ar.en
             ? "اكتب اسم المحل بالعربي"
-            : "Enter the Arabic shop name"
+            : locale === "tr"
+              ? "Arapça işletme adını girin"
+              : "Enter the Arabic shop name"
         }
       />
       <FieldInput
         label={t.branch}
         name="branch"
         defaultValue={branch}
-        placeholder="مثلاً: المنصور"
+        placeholder={
+          locale === "ar"
+            ? "مثلاً: المنصور"
+            : locale === "tr"
+              ? "Örn. Merkez"
+              : "e.g. Central"
+        }
         required
         maxLength={100}
         requiredMessage={
-          t.en === copy.ar.en ? "اكتب اسم الفرع" : "Enter the branch name"
+          t.en === copy.ar.en
+            ? "اكتب اسم الفرع"
+            : locale === "tr"
+              ? "Şube adını girin"
+              : "Enter the branch name"
         }
       />
       <FieldSelect
@@ -323,11 +338,19 @@ function WorkspaceFields({
         defaultValue={shop?.timezone ?? "Europe/Istanbul"}
         required
         requiredMessage={
-          t.en === copy.ar.en ? "اختر المنطقة الزمنية" : "Choose a time zone"
+          t.en === copy.ar.en
+            ? "اختر المنطقة الزمنية"
+            : locale === "tr"
+              ? "Saat dilimi seçin"
+              : "Choose a time zone"
         }
       >
         <option value="" disabled>
-          {t.en === copy.ar.en ? "اختر المنطقة الزمنية" : "Choose a time zone"}
+          {t.en === copy.ar.en
+            ? "اختر المنطقة الزمنية"
+            : locale === "tr"
+              ? "Saat dilimi seçin"
+              : "Choose a time zone"}
         </option>
         {TIME_ZONES.map((z) => (
           <option key={z} value={z}>
@@ -348,28 +371,29 @@ export function SettingsForm({
   branch: string;
   owner: boolean;
 }) {
+  const { t, lang: locale } = useLanguage();
   const [state, action, pending] = useActionState(settings, {});
   return (
     <form action={action}>
       <fieldset disabled={!owner}>
-        <WorkspaceFields shop={shop} branch={branch} />
+        <WorkspaceFields t={copy[locale]} shop={shop} branch={branch} />
         <FieldInput
-          label="المدة بين الأختام (ساعة)"
+          label={t("المدة بين الأختام (ساعة)")}
           type="number"
           name="cooldown"
           min={0}
           max={8760}
           defaultValue={shop.cooldown_minutes / 60}
           required
-          requiredMessage="اكتب مدة الانتظار"
+          requiredMessage={t("اكتب مدة الانتظار")}
         />
-        <p>الافتراضي ٤٨ ساعة. يمكن تجاوز الانتظار مع تسجيل السبب.</p>
+        <p>{t("الافتراضي ٤٨ ساعة. يمكن تجاوز الانتظار مع تسجيل السبب.")}</p>
         <Feedback state={state} />
         <button className="primary" disabled={pending}>
-          احفظ التعديلات
+          {t("احفظ التعديلات")}
         </button>
       </fieldset>
-      {!owner && <p>تعديل الإعدادات متاح للمالك فقط.</p>}
+      {!owner && <p>{t("تعديل الإعدادات متاح للمالك فقط.")}</p>}
     </form>
   );
 }
@@ -382,6 +406,7 @@ export function JoinForm({
   card: string;
   stamp: string;
 }) {
+  const { t, lang: locale } = useLanguage();
   const [state, action, pending] = useActionState(join, {});
   return (
     <form action={action}>
@@ -389,15 +414,15 @@ export function JoinForm({
       <input type="hidden" name="card" value={card} />
       <input type="hidden" name="stamp" value={stamp} />
       <FieldInput
-        label="اسمك"
+        label={t("اسمك")}
         name="name"
         maxLength={100}
         autoComplete="name"
         required
-        requiredMessage="اكتب اسمك"
+        requiredMessage={t("اكتب اسمك")}
       />
       <label>
-        رقم الهاتف (اختياري)
+        {t("رقم الهاتف (اختياري)")}
         <input
           name="phone"
           maxLength={32}
@@ -412,29 +437,30 @@ export function JoinForm({
       </p>
       <Feedback state={state} />
       <button className="primary full" disabled={pending}>
-        {pending ? "جارٍ إنشاء البطاقة…" : "احصل على بطاقتك"}
+        {pending ? t("جارٍ إنشاء البطاقة…") : t("احصل على بطاقتك")}
       </button>
     </form>
   );
 }
 export function AddCustomer() {
+  const { t, lang: locale } = useLanguage();
   const [state, action, pending] = useActionState(addCustomer, {});
   return (
-    <Modal title="إضافة زبون" trigger="إضافة زبون +">
+    <Modal title={t("إضافة زبون")} trigger={t("إضافة زبون +")}>
       <form action={action}>
         <FieldInput
-          label="اسم الزبون"
+          label={t("اسم الزبون")}
           name="name"
           required
           maxLength={100}
-          requiredMessage="اكتب اسم الزبون"
+          requiredMessage={t("اكتب اسم الزبون")}
         />
         <label>
-          رقم الهاتف (اختياري)
+          {t("رقم الهاتف (اختياري)")}
           <input name="phone" type="tel" maxLength={32} />
         </label>
         <Feedback state={state} />
-        <button disabled={pending}>إضافة الزبون</button>
+        <button disabled={pending}>{t("إضافة الزبون")}</button>
       </form>
     </Modal>
   );
@@ -448,15 +474,18 @@ export function Modal({
   trigger: string;
   children: React.ReactNode;
 }) {
+  const { t, lang: locale } = useLanguage();
   return (
     <Dialog.Root>
       <Dialog.Trigger className="button dark">{trigger}</Dialog.Trigger>
       <Dialog.Portal>
         <Dialog.Overlay className="overlay" />
-        <Dialog.Content className="modal" dir="rtl">
+        <Dialog.Content className="modal" dir={locale === "ar" ? "rtl" : "ltr"}>
           <Dialog.Title>{title}</Dialog.Title>
-          <Dialog.Description>راجع التفاصيل قبل التأكيد.</Dialog.Description>
-          <Dialog.Close className="close" aria-label="إغلاق">
+          <Dialog.Description>
+            {t("راجع التفاصيل قبل التأكيد.")}
+          </Dialog.Description>
+          <Dialog.Close className="close" aria-label={t("إغلاق")}>
             <X size={18} />
           </Dialog.Close>
           {children}
@@ -474,6 +503,7 @@ export function LoyaltyControls({
   cooldown: number;
   timezone: string;
 }) {
+  const { t, lang: locale } = useLanguage();
   const next = customer.last_stamp_at
     ? new Date(new Date(customer.last_stamp_at).getTime() + cooldown * 60000)
     : null;
@@ -482,8 +512,8 @@ export function LoyaltyControls({
     <div className="loyalty-controls">
       {waiting && customer.stamps < 5 && (
         <p>
-          الختم التالي:{" "}
-          {new Intl.DateTimeFormat("ar", {
+          {t("الختم التالي:")}{" "}
+          {new Intl.DateTimeFormat(locale, {
             timeZone: timezone,
             dateStyle: "medium",
             timeStyle: "short",
@@ -491,24 +521,36 @@ export function LoyaltyControls({
         </p>
       )}
       {customer.stamps === 5 ? (
-        <Modal title="تأكيد استبدال المكافأة" trigger="استبدال المكافأة">
-          <p>هل استلم الزبون الحلاقة المجانية؟ ستبدأ البطاقة من الصفر.</p>
-          <Mutation customer={customer} kind="redeem" label="تأكيد الاستبدال" />
+        <Modal
+          title={t("تأكيد استبدال المكافأة")}
+          trigger={t("استبدال المكافأة")}
+        >
+          <p>
+            {t("هل استلم الزبون الحلاقة المجانية؟ ستبدأ البطاقة من الصفر.")}
+          </p>
+          <Mutation
+            customer={customer}
+            kind="redeem"
+            label={t("تأكيد الاستبدال")}
+          />
         </Modal>
       ) : (
         <>
           <Mutation
             customer={customer}
             kind="stamp"
-            label="أضف ختم حلاقة +"
+            label={t("أضف ختم حلاقة +")}
             disabled={!!waiting}
           />
           {waiting && (
-            <Modal title="تجاوز مدة الانتظار" trigger="تجاوز الانتظار">
+            <Modal
+              title={t("تجاوز مدة الانتظار")}
+              trigger={t("تجاوز الانتظار")}
+            >
               <Mutation
                 customer={customer}
                 kind="override"
-                label="تأكيد التجاوز"
+                label={t("تأكيد التجاوز")}
               />
             </Modal>
           )}
@@ -517,7 +559,7 @@ export function LoyaltyControls({
       <Mutation
         customer={customer}
         kind="undo"
-        label="تراجع عن آخر ختم (٦٠ ثانية)"
+        label={t("تراجع عن آخر ختم (٦٠ ثانية)")}
       />
     </div>
   );
@@ -533,6 +575,7 @@ function Mutation({
   label: string;
   disabled?: boolean;
 }) {
+  const { t, lang: locale } = useLanguage();
   const [state, action, pending] = useActionState(loyalty, {});
   const [request] = useState(() => crypto.randomUUID());
   return (
@@ -543,26 +586,27 @@ function Mutation({
       <input type="hidden" name="request" value={request} />
       {kind === "override" && (
         <FieldInput
-          label="سبب التجاوز"
+          label={t("سبب التجاوز")}
           name="reason"
           minLength={3}
           maxLength={500}
           required
-          requiredMessage="اكتب سبب التجاوز"
-          invalidMessage="اكتب ٣ أحرف على الأقل"
+          requiredMessage={t("اكتب سبب التجاوز")}
+          invalidMessage={t("اكتب ٣ أحرف على الأقل")}
         />
       )}
       <button
         className={kind === "undo" ? "secondary" : "dark"}
         disabled={disabled || pending || !!state.message}
       >
-        {pending ? "جارٍ الحفظ…" : label}
+        {pending ? t("جارٍ الحفظ…") : label}
       </button>
       <Feedback state={state} />
     </form>
   );
 }
 export function QRTools({ url }: { url: string }) {
+  const { t, lang: locale } = useLanguage();
   const [message, setMessage] = useState("");
   return (
     <div className="qr-tools">
@@ -570,19 +614,19 @@ export function QRTools({ url }: { url: string }) {
         onClick={async () => {
           try {
             await navigator.clipboard.writeText(url);
-            setMessage("تم نسخ الرابط");
+            setMessage(t("تم نسخ الرابط"));
           } catch {
             setMessage(url);
           }
         }}
       >
-        انسخ رابط الانضمام
+        {t("انسخ رابط الانضمام")}
       </button>
       <button className="secondary" onClick={() => window.print()}>
-        اطبع الرمز
+        {t("اطبع الرمز")}
       </button>
       <a className="button secondary" href={url}>
-        جرّب صفحة الانضمام
+        {t("جرّب صفحة الانضمام")}
       </a>
       <p role="status">{message}</p>
     </div>

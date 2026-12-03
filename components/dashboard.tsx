@@ -1,3 +1,5 @@
+import { getI18n } from "@/lib/i18n-server";
+import { LanguageSelect } from "./language";
 import Link from "next/link";
 import {
   LayoutGrid,
@@ -22,7 +24,7 @@ export const navigation = [
   ["reports", "التقارير والسجل", ChartNoAxesCombined],
   ["settings", "إعدادات المحل", Scissors],
 ] as const;
-export function Shell({
+export async function Shell({
   w,
   path,
   children,
@@ -33,6 +35,7 @@ export function Shell({
   children: React.ReactNode;
   memberships?: { id: string; name: string }[];
 }) {
+  const { t, lang } = await getI18n();
   return (
     <div className="app-shell">
       <aside className="sidebar">
@@ -46,14 +49,14 @@ export function Shell({
         <div className="shop-context">
           <Scissors size={20} />
           <div>
-            <strong>{w.shop.name_ar}</strong>
+            <strong>{lang === "ar" ? w.shop.name_ar : w.shop.name_en}</strong>
             <small>{w.branch.name}</small>
           </div>
         </div>
         {memberships.length > 1 && (
           <form action={selectWorkspace}>
             <label>
-              مساحة العمل
+              {t("مساحة العمل")}
               <select name="shop" defaultValue={w.shop.id}>
                 {memberships.map((s) => (
                   <option key={s.id} value={s.id}>
@@ -62,10 +65,11 @@ export function Shell({
                 ))}
               </select>
             </label>
-            <button className="secondary">اختيار</button>
+            <button className="secondary">{t("اختيار")}</button>
           </form>
         )}
-        <small className="nav-caption">مساحة العمل</small>
+        <LanguageSelect />
+        <small className="nav-caption">{t("مساحة العمل")}</small>
         <nav>
           {navigation.map(([href, label, Icon]) => (
             <Link
@@ -79,20 +83,20 @@ export function Shell({
               href={"/dashboard" + (href ? "/" + href : "")}
             >
               <Icon size={19} />
-              <span>{label}</span>
+              <span>{t(label)}</span>
             </Link>
           ))}
         </nav>
         <form action={signOut} className="logout">
           <button className="secondary">
-            <LogOut size={18} /> تسجيل الخروج
+            <LogOut size={18} /> {t("تسجيل الخروج")}
           </button>
         </form>
       </aside>
       <div className="main-shell">
         <header className="topbar">
           <form action={signOut} className="mobile-logout">
-            <button className="secondary" aria-label="تسجيل الخروج">
+            <button className="secondary" aria-label={t("تسجيل الخروج")}>
               <LogOut size={18} />
             </button>
           </form>
@@ -102,7 +106,7 @@ export function Shell({
     </div>
   );
 }
-export function Heading({
+export async function Heading({
   title,
   subtitle,
   children,
@@ -111,6 +115,7 @@ export function Heading({
   subtitle: string;
   children?: React.ReactNode;
 }) {
+  const { t, lang } = await getI18n();
   return (
     <div className="page-heading">
       <div>
@@ -121,27 +126,29 @@ export function Heading({
     </div>
   );
 }
-export function Empty({
+export async function Empty({
   text = "لا توجد عمليات بعد. تبدأ الحكاية مع أول زيارة.",
 }: {
   text?: string;
 }) {
+  const { t, lang } = await getI18n();
   return (
     <div className="empty">
       <img src="/brand/wafa-cat-icon.svg" alt="" />
-      <p>{text}</p>
+      <p>{t(text)}</p>
     </div>
   );
 }
 export async function QR({ value }: { value: string }) {
+  const { t, lang } = await getI18n();
   const src = await QRCode.toDataURL(value, {
     width: 256,
     margin: 3,
     errorCorrectionLevel: "M",
   });
-  return <img className="qr" src={src} alt="رمز QR" />;
+  return <img className="qr" src={src} alt={t("رمز QR")} />;
 }
-export function LoyaltyCard({
+export async function LoyaltyCard({
   name,
   shop,
   stamps,
@@ -152,6 +159,7 @@ export function LoyaltyCard({
   stamps: number;
   children?: React.ReactNode;
 }) {
+  const { t, lang } = await getI18n();
   return (
     <div className="loyalty-card">
       <div className="card-top">
@@ -161,11 +169,14 @@ export function LoyaltyCard({
       <div className="card-person">
         <div>
           <strong>{name}</strong>
-          <small>بطاقة الولاء</small>
+          <small>{t("بطاقة الولاء")}</small>
         </div>
         <img src="/brand/wafa-cat.webp" alt="" />
       </div>
-      <div className="stamps" aria-label={`${stamps} من 5 أختام`}>
+      <div
+        className="stamps"
+        aria-label={lang === "ar" ? `${stamps} من 5 أختام` : `${stamps}/5`}
+      >
         {Array.from({ length: 5 }, (_, i) => (
           <span key={i} className={i < stamps ? "filled" : ""}>
             {i === 4 && stamps < 5 ? <Gift /> : <Scissors />}
@@ -173,14 +184,14 @@ export function LoyaltyCard({
         ))}
       </div>
       <div className="card-rule">
-        <small>٥ حلاقات، والسادسة هدية</small>
+        <small>{t("٥ حلاقات، والسادسة هدية")}</small>
         <b dir="ltr">{stamps} / 5</b>
       </div>
       {children}
     </div>
   );
 }
-export function Activity({
+export async function Activity({
   events,
   customers,
   zone,
@@ -189,12 +200,13 @@ export function Activity({
   customers: Customer[];
   zone: string;
 }) {
+  const { t, lang } = await getI18n();
   const names: Record<string, string> = {
-    join: "انضم للولاء",
-    stamp: "انضاف ختم حلاقة",
-    override: "انضاف ختم مع تجاوز الانتظار",
-    undo: "تم التراجع عن ختم",
-    redeem: "استلم حلاقة مجانية",
+    join: t("انضم للولاء"),
+    stamp: t("انضاف ختم حلاقة"),
+    override: t("انضاف ختم مع تجاوز الانتظار"),
+    undo: t("تم التراجع عن ختم"),
+    redeem: t("استلم حلاقة مجانية"),
   };
   return events.length ? (
     <div className="activity">
@@ -211,11 +223,11 @@ export function Activity({
           </span>
           <div>
             <strong>
-              {customers.find((c) => c.id === e.customer_id)?.name ?? "زبون"}
+              {customers.find((c) => c.id === e.customer_id)?.name ?? t("زبون")}
             </strong>
             <small>{names[e.kind]}</small>
           </div>
-          <time>{displayTime(e.created_at, zone)}</time>
+          <time>{displayTime(e.created_at, zone, lang)}</time>
         </div>
       ))}
     </div>
@@ -223,20 +235,21 @@ export function Activity({
     <Empty />
   );
 }
-export function Overview({ w }: { w: Workspace }) {
+export async function Overview({ w }: { w: Workspace }) {
+  const { t, lang } = await getI18n();
   const today = dayKey(new Date(), w.shop.timezone);
   const stats = [
-    ["الزبائن المشتركين", w.customers.length, Users],
+    [t("الزبائن المشتركين"), w.customers.length, Users],
     [
-      "أختام اليوم",
+      t("أختام اليوم"),
       qualifyingEvents(w.events).filter(
         (e) => dayKey(e.created_at, w.shop.timezone) === today,
       ).length,
       Scissors,
     ],
-    ["مكافآت جاهزة", w.customers.filter((c) => c.stamps === 5).length, Gift],
+    [t("مكافآت جاهزة"), w.customers.filter((c) => c.stamps === 5).length, Gift],
     [
-      "مكافآت استُخدمت",
+      t("مكافآت استُخدمت"),
       w.events.filter((e) => e.kind === "redeem").length,
       Star,
     ],
@@ -247,26 +260,27 @@ export function Overview({ w }: { w: Workspace }) {
       <section className="hero">
         <div className="hero-copy">
           <span>
-            <Scissors size={18} /> برنامج ولاء {w.shop.name_ar}
+            <Scissors size={18} /> {t("برنامج ولاء")}{" "}
+            {lang === "ar" ? w.shop.name_ar : w.shop.name_en}
           </span>
           <h1>
-            كل زيارة تقرّبهم
+            {t("كل زيارة تقرّبهم")}
             <br />
-            من الهدية.
+            {t("من الهدية.")}
           </h1>
-          <p>ختم للحلاقة اليوم، وسبب يخلي زبونك يرجع باچر.</p>
+          <p>{t("ختم للحلاقة اليوم، وسبب يخلي زبونك يرجع باچر.")}</p>
           <div className="actions">
             <Link className="button primary" href="/dashboard/qr">
-              <QrCode size={18} /> رمز انضمام المحل
+              <QrCode size={18} /> {t("رمز انضمام المحل")}
             </Link>
             <Link className="button secondary" href="/dashboard/customers">
-              بطاقات الزبائن
+              {t("بطاقات الزبائن")}
             </Link>
           </div>
         </div>
         <div className="hero-art">
           <div className="orbit">
-            <img src="/brand/wafa-cat.webp" alt="قط وفا الأسود" />
+            <img src="/brand/wafa-cat.webp" alt={t("قط وفا الأسود")} />
           </div>
           <small>WAFA BARBER CLUB</small>
         </div>
@@ -286,14 +300,14 @@ export function Overview({ w }: { w: Workspace }) {
         <section className="panel">
           <div className="section-heading">
             <div>
-              <h2>آخر العمليات</h2>
-              <p>الزيارات والأختام والمكافآت</p>
+              <h2>{t("آخر العمليات")}</h2>
+              <p>{t("الزيارات والأختام والمكافآت")}</p>
             </div>
             <Link
               className="button secondary compact"
               href="/dashboard/reports"
             >
-              عرض السجل
+              {t("عرض السجل")}
             </Link>
           </div>
           <Activity
@@ -303,31 +317,31 @@ export function Overview({ w }: { w: Workspace }) {
           />
         </section>
         <section className="panel">
-          <h2>بطاقة الزبون</h2>
-          <p>هنا يبين تقدّم الزبون نحو الحلاقة المجانية.</p>
+          <h2>{t("بطاقة الزبون")}</h2>
+          <p>{t("هنا يبين تقدّم الزبون نحو الحلاقة المجانية.")}</p>
           {c ? (
             <>
               <LoyaltyCard
                 name={c.name}
-                shop={w.shop.name_ar}
+                shop={lang === "ar" ? w.shop.name_ar : w.shop.name_en}
                 stamps={c.stamps}
               />
               <Link
                 className="button secondary full"
                 href={"/dashboard/customers/" + c.id}
               >
-                افتح بطاقة الزبون
+                {t("افتح بطاقة الزبون")}
               </Link>
             </>
           ) : (
-            <Empty text="ستظهر بطاقة أول زبون هنا." />
+            <Empty text={t("ستظهر بطاقة أول زبون هنا.")} />
           )}
         </section>
       </div>
     </>
   );
 }
-export function CustomerList({
+export async function CustomerList({
   w,
   query = "",
   ready = false,
@@ -336,6 +350,7 @@ export function CustomerList({
   query?: string;
   ready?: boolean;
 }) {
+  const { t, lang } = await getI18n();
   const customers = w.customers.filter(
     (c) =>
       (!ready || c.stamps === 5) &&
@@ -343,18 +358,21 @@ export function CustomerList({
   );
   return (
     <>
-      <Heading title="الزبائن" subtitle="لكل زبون بطاقة ورمز خاص بيه.">
+      <Heading
+        title={t("الزبائن")}
+        subtitle={t("لكل زبون بطاقة ورمز خاص بيه.")}
+      >
         <AddCustomer />
       </Heading>
       <section className="panel">
         <form className="search" method="get">
           <input
             name="q"
-            aria-label="ابحث بالاسم أو رقم الهاتف"
-            placeholder="ابحث بالاسم أو رقم الهاتف"
+            aria-label={t("ابحث بالاسم أو رقم الهاتف")}
+            placeholder={t("ابحث بالاسم أو رقم الهاتف")}
             defaultValue={query}
           />
-          <button className="secondary">بحث</button>
+          <button className="secondary">{t("بحث")}</button>
           {ready && <input type="hidden" name="ready" value="1" />}
         </form>
         <div className="filters">
@@ -362,13 +380,13 @@ export function CustomerList({
             className={!ready ? "selected" : ""}
             href="/dashboard/customers"
           >
-            الكل
+            {t("الكل")}
           </Link>
           <Link
             className={ready ? "selected" : ""}
             href="/dashboard/customers?ready=1"
           >
-            مكافآت جاهزة
+            {t("مكافآت جاهزة")}
           </Link>
         </div>
         {customers.length ? (
@@ -381,10 +399,10 @@ export function CustomerList({
               <span className="avatar">{c.name[0]}</span>
               <div>
                 <strong>{c.name}</strong>
-                <small>بطاقة ولاء رقمية</small>
+                <small>{t("بطاقة ولاء رقمية")}</small>
               </div>
               {c.stamps === 5 ? (
-                <span className="badge">مكافأة جاهزة</span>
+                <span className="badge">{t("مكافأة جاهزة")}</span>
               ) : (
                 <b dir="ltr">{c.stamps} / 5</b>
               )}
@@ -394,8 +412,8 @@ export function CustomerList({
           <Empty
             text={
               query
-                ? "لا توجد نتائج مطابقة."
-                : "لا يوجد زبائن بعد. شارك رمز المحل للبدء."
+                ? t("لا توجد نتائج مطابقة.")
+                : t("لا يوجد زبائن بعد. شارك رمز المحل للبدء.")
             }
           />
         )}
@@ -412,11 +430,12 @@ export async function Details({
   c: Customer;
   token: string;
 }) {
+  const { t, lang } = await getI18n();
   return (
     <>
-      <Heading title={c.name} subtitle="بطاقة الزبون وسجل الولاء">
+      <Heading title={c.name} subtitle={t("بطاقة الزبون وسجل الولاء")}>
         <Link className="button secondary" href="/dashboard/customers">
-          كل الزبائن
+          {t("كل الزبائن")}
         </Link>
       </Heading>
       <div className="columns">
@@ -425,7 +444,7 @@ export async function Details({
             <span className="avatar">{c.name[0]}</span>
             <div>
               <h2>{c.name}</h2>
-              <p>عضو ببرنامج الولاء</p>
+              <p>{t("عضو ببرنامج الولاء")}</p>
             </div>
           </div>
           <div className="notice">
@@ -433,10 +452,14 @@ export async function Details({
             <div>
               <strong>
                 {c.stamps === 5
-                  ? "المكافأة جاهزة"
-                  : `باقي ${5 - c.stamps} للمكافأة`}
+                  ? t("المكافأة جاهزة")
+                  : lang === "ar"
+                    ? `باقي ${5 - c.stamps} للمكافأة`
+                    : lang === "tr"
+                      ? `Ödüle ${5 - c.stamps} damga kaldı`
+                      : `${5 - c.stamps} stamps to your reward`}
               </strong>
-              <p>بعد ٥ أختام، الحلاقة السادسة هدية.</p>
+              <p>{t("بعد ٥ أختام، الحلاقة السادسة هدية.")}</p>
             </div>
           </div>
           <LoyaltyControls
@@ -445,7 +468,7 @@ export async function Details({
             cooldown={w.shop.cooldown_minutes}
             timezone={w.shop.timezone}
           />
-          <h2 className="divider">سجل الزبون</h2>
+          <h2 className="divider">{t("سجل الزبون")}</h2>
           <Activity
             events={w.events.filter((e) => e.customer_id === c.id)}
             customers={[c]}
@@ -453,10 +476,14 @@ export async function Details({
           />
         </section>
         <section className="panel">
-          <LoyaltyCard name={c.name} shop={w.shop.name_ar} stamps={c.stamps}>
+          <LoyaltyCard
+            name={c.name}
+            shop={lang === "ar" ? w.shop.name_ar : w.shop.name_en}
+            stamps={c.stamps}
+          >
             <div className="qr-inset">
               <QR value={process.env.APP_URL + "/s/" + token} />
-              <p>رمز الزبون الشخصي · للمسح عند الحلاق</p>
+              <p>{t("رمز الزبون الشخصي · للمسح عند الحلاق")}</p>
             </div>
           </LoyaltyCard>
         </section>
@@ -464,18 +491,19 @@ export async function Details({
     </>
   );
 }
-export function Rewards({ w }: { w: Workspace }) {
+export async function Rewards({ w }: { w: Workspace }) {
+  const { t, lang } = await getI18n();
   const ready = w.customers.filter((c) => c.stamps === 5);
   return (
     <>
       <Heading
-        title="المكافآت"
-        subtitle="خمس حلاقات مدفوعة، والحلاقة السادسة هدية."
+        title={t("المكافآت")}
+        subtitle={t("خمس حلاقات مدفوعة، والحلاقة السادسة هدية.")}
       />
       <div className="columns">
         <section className="panel">
           <div className="section-heading">
-            <h2>جاهزة للاستبدال</h2>
+            <h2>{t("جاهزة للاستبدال")}</h2>
             <span className="badge">{ready.length}</span>
           </div>
           {ready.length ? (
@@ -483,7 +511,7 @@ export function Rewards({ w }: { w: Workspace }) {
               <div className="reward-row" key={c.id}>
                 <div>
                   <strong>{c.name}</strong>
-                  <small>جمّع كل الأختام</small>
+                  <small>{t("جمّع كل الأختام")}</small>
                 </div>
                 <LoyaltyControls
                   key={c.version}
@@ -494,14 +522,14 @@ export function Rewards({ w }: { w: Workspace }) {
               </div>
             ))
           ) : (
-            <Empty text="المكافآت الجاهزة ستظهر هنا." />
+            <Empty text={t("المكافآت الجاهزة ستظهر هنا.")} />
           )}
         </section>
         <section className="panel">
           <div className="notice">
             <div>
-              <h3>حلاقة على حساب المحل</h3>
-              <p>بعد الاستبدال نحفظ العملية، والبطاقة تبدي من الصفر.</p>
+              <h3>{t("حلاقة على حساب المحل")}</h3>
+              <p>{t("بعد الاستبدال نحفظ العملية، والبطاقة تبدي من الصفر.")}</p>
             </div>
             <img src="/brand/wafa-cat.webp" alt="" />
           </div>
@@ -511,27 +539,30 @@ export function Rewards({ w }: { w: Workspace }) {
   );
 }
 export async function ShopQR({ w }: { w: Workspace }) {
+  const { t, lang } = await getI18n();
   const url = process.env.APP_URL + "/j/" + w.shop.slug;
   return (
     <>
       <Heading
-        title="رمز انضمام المحل"
-        subtitle="هذا الرمز ثابت للانضمام. مو نفس رمز الزبون اللي ينمسح لإضافة الأختام."
+        title={t("رمز انضمام المحل")}
+        subtitle={t(
+          "هذا الرمز ثابت للانضمام. مو نفس رمز الزبون اللي ينمسح لإضافة الأختام.",
+        )}
       />
       <div className="columns">
         <section className="panel poster">
-          <h2>{w.shop.name_ar}</h2>
+          <h2>{lang === "ar" ? w.shop.name_ar : w.shop.name_en}</h2>
           <p>{w.branch.name}</p>
           <QR value={url} />
-          <p>امسح الرمز وانضم لبرنامج الولاء.</p>
+          <p>{t("امسح الرمز وانضم لبرنامج الولاء.")}</p>
           <QRTools url={url} />
         </section>
         <section className="panel print-hide">
           <div className="notice">
             <QrCode />
             <div>
-              <h3>خلّه يم المرآة أو الكاشير</h3>
-              <p>الزبون يمسح الرمز، يكتب اسمه، وتطلع بطاقته.</p>
+              <h3>{t("خلّه يم المرآة أو الكاشير")}</h3>
+              <p>{t("الزبون يمسح الرمز، يكتب اسمه، وتطلع بطاقته.")}</p>
             </div>
           </div>
         </section>
@@ -539,19 +570,23 @@ export async function ShopQR({ w }: { w: Workspace }) {
     </>
   );
 }
-export function Reports({ w }: { w: Workspace }) {
+export async function Reports({ w }: { w: Workspace }) {
+  const { t, lang } = await getI18n();
   const days = weekCounts(w.events, w.shop.timezone);
   const max = Math.max(1, ...days.map((d) => d.count));
   return (
     <>
       <Heading
-        title="التقارير والسجل"
-        subtitle="تابع زيارات الزبائن والأختام والمكافآت بمكان واحد."
+        title={t("التقارير والسجل")}
+        subtitle={t("تابع زيارات الزبائن والأختام والمكافآت بمكان واحد.")}
       />
       <div className="columns">
         <section className="panel">
-          <h2>سجل العمليات</h2>
-          <p>الأحدث أولاً · {w.shop.timezone}</p>
+          <h2>{t("سجل العمليات")}</h2>
+          <p>
+            {t("الأحدث أولاً ·")}
+            {w.shop.timezone}
+          </p>
           <Activity
             events={w.events}
             customers={w.customers}
@@ -559,8 +594,8 @@ export function Reports({ w }: { w: Workspace }) {
           />
         </section>
         <section className="panel">
-          <h2>الأختام بالأسبوع</h2>
-          <p>عدد الحلاقات المسجلة في آخر ٧ أيام</p>
+          <h2>{t("الأختام بالأسبوع")}</h2>
+          <p>{t("عدد الحلاقات المسجلة في آخر ٧ أيام")}</p>
           <div className="chart">
             {days.map((d) => (
               <div key={d.day}>
@@ -572,7 +607,7 @@ export function Reports({ w }: { w: Workspace }) {
                   />
                 </div>
                 <small>
-                  {new Intl.DateTimeFormat("ar", {
+                  {new Intl.DateTimeFormat(lang, {
                     weekday: "short",
                     timeZone: "UTC",
                   }).format(new Date(d.day + "T12:00:00Z"))}
@@ -585,16 +620,17 @@ export function Reports({ w }: { w: Workspace }) {
     </>
   );
 }
-export function Settings({ w }: { w: Workspace }) {
+export async function Settings({ w }: { w: Workspace }) {
+  const { t, lang } = await getI18n();
   return (
     <>
       <Heading
-        title="إعدادات المحل"
-        subtitle="غيّر بيانات المحل اللي يراها الزبون واضبط ختم الزيارات."
+        title={t("إعدادات المحل")}
+        subtitle={t("غيّر بيانات المحل اللي يراها الزبون واضبط ختم الزيارات.")}
       />
       <div className="columns">
         <section className="panel">
-          <h2>بيانات المحل</h2>
+          <h2>{t("بيانات المحل")}</h2>
           <SettingsForm
             shop={w.shop}
             branch={w.branch.name}
@@ -602,17 +638,18 @@ export function Settings({ w }: { w: Workspace }) {
           />
         </section>
         <section className="panel">
-          <h2>برنامج الولاء</h2>
-          <p>خمس زيارات مدفوعة، والحلاقة السادسة مجانية.</p>
+          <h2>{t("برنامج الولاء")}</h2>
+          <p>{t("خمس زيارات مدفوعة، والحلاقة السادسة مجانية.")}</p>
           <Link className="button secondary" href="/dashboard/qr">
-            رابط ورمز انضمام المحل
+            {t("رابط ورمز انضمام المحل")}
           </Link>
         </section>
       </div>
     </>
   );
 }
-export function Brand() {
+export async function Brand() {
+  const { t, lang } = await getI18n();
   const logos = [
     ["dark", "شعار وفا للأسطح الفاتحة"],
     ["light", "شعار وفا للأسطح الداكنة"],

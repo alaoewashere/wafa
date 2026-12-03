@@ -40,8 +40,8 @@ export function weekCounts(
     };
   });
 }
-export const displayTime = (s: string, zone: string) =>
-  new Intl.DateTimeFormat("ar", {
+export const displayTime = (s: string, zone: string, locale = "ar") =>
+  new Intl.DateTimeFormat(locale, {
     timeZone: zone,
     dateStyle: "medium",
     timeStyle: "short",

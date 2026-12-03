@@ -52,3 +52,30 @@ test("private routes prohibit caching and referrer leakage", async ({
   expect(response.headers()["referrer-policy"]).toBe("no-referrer");
   expect(response.headers()["cache-control"]).toContain("no-store");
 });
+test("owner screens render selected language on server", async ({
+  request,
+}) => {
+  for (const [lang, word] of [
+    ["en", "Shop settings"],
+    ["tr", "İşletme ayarları"],
+    ["ar", "إعدادات المحل"],
+  ]) {
+    for (const screen of [
+      "overview",
+      "customers",
+      "details",
+      "rewards",
+      "qr",
+      "reports",
+      "settings",
+    ]) {
+      const r = await request.get("/visual-check/" + screen, {
+        headers: { Cookie: `wafa-language=${lang}` },
+      });
+      expect(r.status()).toBe(200);
+      const html = await r.text();
+      expect(html).toContain(word);
+      expect(html).toContain(`lang="${lang}"`);
+    }
+  }
+});

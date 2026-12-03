@@ -4,6 +4,7 @@ import { connect } from "node:http2";
 import { createClient } from "@supabase/supabase-js";
 import { PKPass } from "passkit-generator";
 import sharp from "sharp";
+import { walletArtwork } from "./wallet-art";
 import { certificatePem, privateKeyPem } from "./wallet-pem";
 
 export const passType = () => process.env.WALLET_PASS_TYPE_ID ?? "";
@@ -36,12 +37,26 @@ export type WalletCard = {
   stamps: number;
   version: number;
   shop_name: string;
+  shop_name_en?: string;
   stamp_token: string;
 };
 export async function walletCard(serial: string): Promise<WalletCard | null> {
   const { data, error } = await admin().rpc("wallet_card", { serial });
   if (error) throw error;
-  return data as WalletCard | null;
+  if (!data) return null;
+  const { data: customer, error: customerError } = await admin()
+    .from("customers")
+    .select("shop_id")
+    .eq("id", data.customer_id)
+    .single();
+  if (customerError) throw customerError;
+  const { data: shop, error: shopError } = await admin()
+    .from("shops")
+    .select("name_en")
+    .eq("id", customer.shop_id)
+    .single();
+  if (shopError) throw shopError;
+  return { ...data, shop_name_en: shop.name_en } as WalletCard;
 }
 export async function buildPass(card: WalletCard, language: string = "ar") {
   const lang = language === "tr" || language === "en" ? language : "ar";
@@ -89,20 +104,11 @@ export async function buildPass(card: WalletCard, language: string = "ar") {
     .resize(116, 116, { fit: "contain", background: "#131313" })
     .png()
     .toBuffer();
-  const logo = await sharp(artwork)
-    .resize(60, 60, { fit: "contain", background: "#131313" })
-    .png()
-    .toBuffer();
-  const logo2x = await sharp(artwork)
-    .resize(120, 120, { fit: "contain", background: "#131313" })
-    .png()
-    .toBuffer();
   const pass = new PKPass(
     {
       "icon.png": icon,
       "icon@2x.png": icon2x,
-      "logo.png": logo,
-      "logo@2x.png": logo2x,
+      ...(await walletArtwork(card.stamps, lang === "ar")),
       "pass.json": Buffer.from(
         JSON.stringify({
           formatVersion: 1,
@@ -113,19 +119,25 @@ export async function buildPass(card: WalletCard, language: string = "ar") {
           serialNumber: card.serial,
           authenticationToken: card.auth_token,
           webServiceURL: `${process.env.APP_URL}/api/wallet/${lang}`,
-          logoText: "وفا",
           backgroundColor: "rgb(19, 19, 19)",
           foregroundColor: "rgb(255, 255, 255)",
           labelColor: "rgb(218, 217, 212)",
           storeCard: {
-            primaryFields: [
+            headerFields: [
               { key: "stamps", label: text.stamps, value: `${card.stamps}/5` },
             ],
             secondaryFields: [
               { key: "customer", label: text.customer, value: card.name },
             ],
             auxiliaryFields: [
-              { key: "shop", label: text.shop, value: card.shop_name },
+              {
+                key: "shop",
+                label: text.shop,
+                value:
+                  lang === "ar"
+                    ? card.shop_name
+                    : card.shop_name_en || card.shop_name,
+              },
             ],
             backFields: [
               {
@@ -147,10 +159,14 @@ export async function buildPass(card: WalletCard, language: string = "ar") {
       ),
     },
     {
-      wwdr: certificatePem((process.env.WALLET_WWDR_CERT_PEM || process.env.WALLET_WWDR_CERT)),
-      signerCert: certificatePem((process.env.WALLET_SIGNER_CERT_PEM || process.env.WALLET_SIGNER_CERT)),
+      wwdr: certificatePem(
+        process.env.WALLET_WWDR_CERT_PEM || process.env.WALLET_WWDR_CERT,
+      ),
+      signerCert: certificatePem(
+        process.env.WALLET_SIGNER_CERT_PEM || process.env.WALLET_SIGNER_CERT,
+      ),
       signerKey: privateKeyPem(
-        (process.env.WALLET_SIGNER_KEY_PEM || process.env.WALLET_SIGNER_KEY),
+        process.env.WALLET_SIGNER_KEY_PEM || process.env.WALLET_SIGNER_KEY,
         process.env.WALLET_SIGNER_KEY_PASSPHRASE,
       ),
     },
@@ -191,9 +207,11 @@ export async function notifyWallet(customerId: string) {
   if (deviceError) throw deviceError;
   if (!devices?.length) return;
   const session = connect("https://api.push.apple.com", {
-    cert: certificatePem((process.env.WALLET_SIGNER_CERT_PEM || process.env.WALLET_SIGNER_CERT)),
+    cert: certificatePem(
+      process.env.WALLET_SIGNER_CERT_PEM || process.env.WALLET_SIGNER_CERT,
+    ),
     key: privateKeyPem(
-      (process.env.WALLET_SIGNER_KEY_PEM || process.env.WALLET_SIGNER_KEY),
+      process.env.WALLET_SIGNER_KEY_PEM || process.env.WALLET_SIGNER_KEY,
       process.env.WALLET_SIGNER_KEY_PASSPHRASE,
     ),
   });
