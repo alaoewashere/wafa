@@ -124,104 +124,77 @@ export function AuthForm({
       className={"auth-card " + (kind === "setup" ? "setup-card" : "")}
       dir={lang === "ar" ? "rtl" : "ltr"}
     >
-      <div className="auth-showcase" aria-hidden="true">
-        <span className="showcase-kicker">وفا · WAFA</span>
-        <div className="showcase-copy">
-          <p>ولاء يُحسّ، لا يُحسب فقط</p>
-          <h2>
-            كل زيارة
-            <br />
-            تقربهم من الهدية.
-          </h2>
-          <span>أدِر علاقتك مع زبائنك ببساطة وأناقة.</span>
-        </div>
-        <div className="showcase-art">
-          <span className="art-glow" />
-          <img src="/brand/wafa-cat.webp" alt="" />
-        </div>
-        <div className="showcase-footer">
-          <span>LOYALTY, WITH CARE</span>
-          <span className="showcase-dot" />
-          <span>2026</span>
-        </div>
-      </div>
-      <div className="auth-content">
-        <button
-          type="button"
-          className="language"
-          onClick={() => setLang(lang === "ar" ? "en" : "ar")}
-        >
-          {lang === "ar" ? "EN" : "AR"}
-        </button>
+      <button
+        type="button"
+        className="language"
+        onClick={() => setLang(lang === "ar" ? "en" : "ar")}
+      >
+        {lang === "ar" ? "EN" : "AR"}
+      </button>
+      {kind === "login" ? (
+        <img
+          className="auth-logo"
+          src="/brand/wafa-cat-logo-dark.svg"
+          alt="Wafa"
+        />
+      ) : (
+        <img className="setup-logo" src="/brand/wafa-cat-icon.svg" alt="Wafa" />
+      )}
+      <h1>{kind === "login" ? t.welcome : t.setup}</h1>
+      <p>{kind === "login" ? t.intro : t.setupIntro}</p>
+      <form action={action}>
         {kind === "login" ? (
-          <img
-            className="auth-logo"
-            src="/brand/wafa-cat-logo-dark.svg"
-            alt="Wafa"
-          />
+          <>
+            <input type="hidden" name="next" value={next} />
+            <FieldInput
+              label={t.email}
+              type="email"
+              dir="ltr"
+              name="email"
+              autoComplete="email"
+              placeholder="barber@example.com"
+              required
+              maxLength={254}
+              requiredMessage={
+                lang === "ar"
+                  ? "اكتب بريدك الإلكتروني"
+                  : "Enter your email address"
+              }
+              invalidMessage={
+                lang === "ar"
+                  ? "اكتب بريداً إلكترونياً صحيحاً"
+                  : "Enter a valid email address"
+              }
+            />
+            <FieldInput
+              label={t.password}
+              type="password"
+              name="password"
+              minLength={6}
+              maxLength={128}
+              autoComplete="current-password"
+              required
+              requiredMessage={
+                lang === "ar" ? "اكتب كلمة المرور" : "Enter your password"
+              }
+              invalidMessage={
+                lang === "ar"
+                  ? "كلمة المرور ٦ أحرف على الأقل"
+                  : "Use at least 6 characters"
+              }
+            />
+          </>
         ) : (
-          <img
-            className="setup-logo"
-            src="/brand/wafa-cat-icon.svg"
-            alt="Wafa"
-          />
+          <WorkspaceFields t={t} />
         )}
-        <h1>{kind === "login" ? t.welcome : t.setup}</h1>
-        <p>{kind === "login" ? t.intro : t.setupIntro}</p>
-        <form action={action}>
-          {kind === "login" ? (
-            <>
-              <input type="hidden" name="next" value={next} />
-              <FieldInput
-                label={t.email}
-                type="email"
-                dir="ltr"
-                name="email"
-                autoComplete="email"
-                placeholder="barber@example.com"
-                required
-                maxLength={254}
-                requiredMessage={
-                  lang === "ar"
-                    ? "اكتب بريدك الإلكتروني"
-                    : "Enter your email address"
-                }
-                invalidMessage={
-                  lang === "ar"
-                    ? "اكتب بريداً إلكترونياً صحيحاً"
-                    : "Enter a valid email address"
-                }
-              />
-              <FieldInput
-                label={t.password}
-                type="password"
-                name="password"
-                minLength={8}
-                maxLength={128}
-                autoComplete="current-password"
-                required
-                requiredMessage={
-                  lang === "ar" ? "اكتب كلمة المرور" : "Enter your password"
-                }
-                invalidMessage={
-                  lang === "ar"
-                    ? "كلمة المرور ٨ أحرف على الأقل"
-                    : "Use at least 8 characters"
-                }
-              />
-            </>
-          ) : (
-            <WorkspaceFields t={t} />
-          )}
-          <Feedback state={state} />
-          {verificationError && (
-            <p role="alert">تعذّر التحقق من الرابط. اطلب رسالة جديدة.</p>
-          )}
-          <button className="primary full" disabled={pending}>
-            {pending ? "…" : kind === "login" ? t.continue : t.create}
-          </button>
-        </form>
-      </div>
+        <Feedback state={state} />
+        {verificationError && (
+          <p role="alert">تعذّر التحقق من الرابط. اطلب رسالة جديدة.</p>
+        )}
+        <button className="primary full" disabled={pending}>
+          {pending ? "…" : kind === "login" ? t.continue : t.create}
+        </button>
+      </form>
     </section>
   );
 }

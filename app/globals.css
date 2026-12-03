@@ -1381,6 +1381,76 @@ nav a.active {
   }
 }
 
+/* Auth stays intentionally centered; the inline field states carry the redesign. */
+.center {
+  padding: 34px 20px;
+  background: var(--canvas);
+}
+.center::before,
+.center::after {
+  display: none;
+}
+.auth-card {
+  width: 430px;
+  display: block;
+  border: 1px solid var(--border);
+  border-radius: 22px;
+  padding: 26px;
+  box-shadow: none;
+}
+.auth-card h1 {
+  font-size: 28px;
+  line-height: 1.5;
+  margin-top: 20px;
+  letter-spacing: -0.6px;
+}
+.auth-card p {
+  font-size: 14px;
+}
+.auth-logo {
+  width: 124px;
+  margin: 44px auto 24px;
+}
+.language {
+  left: 26px;
+  top: 24px;
+  border-color: var(--border);
+  min-width: 44px;
+}
+.setup-card {
+  width: 460px;
+  padding-bottom: 36px;
+}
+.setup-logo {
+  margin: 4px 0 16px;
+}
+@media (max-width: 760px) {
+  .center {
+    padding: 20px 16px;
+  }
+  .auth-card {
+    padding: 24px;
+    border-radius: 22px;
+  }
+  .auth-card h1 {
+    font-size: 25px;
+  }
+  .auth-card p {
+    font-size: 12px;
+  }
+  .language {
+    left: 24px;
+  }
+}
+@media (max-width: 350px) {
+  .auth-card {
+    padding: 20px;
+  }
+  .language {
+    left: 20px;
+  }
+}
+
 .palette b {
   direction: ltr;
   unicode-bidi: isolate;

@@ -28,12 +28,12 @@ export async function authenticate(
   form: FormData,
 ): Promise<ActionState> {
   const input = z
-    .object({ email: z.email(), password: z.string().min(8).max(128) })
+    .object({ email: z.email(), password: z.string().min(6).max(128) })
     .safeParse(Object.fromEntries(form));
   if (!input.success)
     return {
       error:
-        "تحقق من البريد وكلمة المرور (٨ أحرف على الأقل). / Check your email and password.",
+        "تحقق من البريد وكلمة المرور (٦ أحرف على الأقل). / Check your email and password.",
     };
   const client = await db();
   const result = await client.auth.signInWithPassword(input.data);
