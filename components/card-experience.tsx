@@ -128,16 +128,24 @@ export function CardExperience({
   const [back, setBack] = useState(false);
   const [pendingLanguage, setPendingLanguage] = useState<Locale | null>(null);
   const [frontHeight, setFrontHeight] = useState<number>();
+  const [frontStackHeight, setFrontStackHeight] = useState<number>();
   const frontFace = useRef<HTMLDivElement>(null);
 
   useLayoutEffect(() => {
     if (back || !frontFace.current) return;
     const face = frontFace.current;
+    const stack = face.closest<HTMLElement>(".public-card");
     const measure = () => {
       const nextHeight = face.offsetHeight;
+      const nextStackHeight = stack?.offsetHeight;
       setFrontHeight((current) =>
         current === nextHeight ? current : nextHeight,
       );
+      if (nextStackHeight) {
+        setFrontStackHeight((current) =>
+          current === nextStackHeight ? current : nextStackHeight,
+        );
+      }
     };
     measure();
     if (typeof ResizeObserver === "undefined") {
@@ -146,8 +154,16 @@ export function CardExperience({
     }
     const observer = new ResizeObserver(measure);
     observer.observe(face);
+    if (stack) observer.observe(stack);
     return () => observer.disconnect();
   }, [back, children]);
+
+  useLayoutEffect(() => {
+    const stack = frontFace.current?.closest<HTMLElement>(".public-card");
+    if (!stack) return;
+    stack.style.minHeight =
+      back && frontStackHeight ? `${frontStackHeight}px` : "";
+  }, [back, frontStackHeight]);
 
   if (!chosen)
     return (
