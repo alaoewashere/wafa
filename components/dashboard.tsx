@@ -672,6 +672,13 @@ export async function Settings({ w }: { w: Workspace }) {
 }
 export async function Brand() {
   const { t, lang } = await getI18n();
+  const palette = [
+    ["#F2F2F2", "var(--wafa-light-gray)", "رمادي فاتح"],
+    ["#DAD9D4", "var(--wafa-warm-gray)", "رمادي دافئ"],
+    ["#9D9C98", "var(--wafa-medium-gray)", "رمادي متوسط"],
+    ["#E63D3A", "var(--wafa-red)", "أحمر"],
+    ["#131313", "var(--wafa-charcoal)", "فحمي"],
+  ];
   const logos = [
     ["dark", "شعار وفا للأسطح الفاتحة"],
     ["light", "شعار وفا للأسطح الداكنة"],
@@ -708,27 +715,19 @@ export async function Brand() {
       <section className="panel palette">
         <h2>ألوان الهوية</h2>
         <div>
-          {["#F2F2F2", "#DAD9D4", "#9D9C98", "#E63D3A", "#131313"].map(
-            (color, i) => (
-              <div key={color}>
-                <b
-                  style={{
-                    background: color,
-                    color: i === 4 ? "white" : "#131313",
-                  }}
-                >
-                  {color}
-                </b>
-                <span>
-                  {
-                    ["رمادي فاتح", "رمادي دافئ", "رمادي متوسط", "أحمر", "فحمي"][
-                      i
-                    ]
-                  }
-                </span>
-              </div>
-            ),
-          )}
+          {palette.map(([hex, token, label]) => (
+            <div key={hex}>
+              <b
+                style={{
+                  background: token,
+                  color: hex === "#131313" ? "white" : "var(--wafa-charcoal)",
+                }}
+              >
+                {hex}
+              </b>
+              <span>{label}</span>
+            </div>
+          ))}
         </div>
       </section>
       <section className="panel mascot-panel">

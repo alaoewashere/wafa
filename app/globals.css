@@ -1,10 +1,17 @@
 @import "tailwindcss";
 :root {
-  --canvas: #f2f2f2;
+  /* Wafa's saved core identity palette. Keep new brand accents on these tokens. */
+  --wafa-charcoal: #131313;
+  --wafa-red: #e63d3a;
+  --wafa-medium-gray: #9d9c98;
+  --wafa-warm-gray: #dad9d4;
+  --wafa-light-gray: #f2f2f2;
+  --canvas: var(--wafa-light-gray);
   --surface: #fff;
-  --ink: #131313;
-  --red: #e63d3a;
-  --warm: #dad9d4;
+  --ink: var(--wafa-charcoal);
+  --red: var(--wafa-red);
+  --warm: var(--wafa-warm-gray);
+  --medium: var(--wafa-medium-gray);
   --muted: #55544f;
   --border: #e2e1de;
 }
@@ -568,7 +575,7 @@ nav a.active {
   font-size: 12px;
 }
 .stat svg {
-  color: #a53532;
+  color: var(--wafa-red);
   background: #f3f2ef;
   box-sizing: content-box;
   padding: 6px;
@@ -640,7 +647,7 @@ nav a.active {
 .event-icon {
   padding: 5px;
   background: #f3f2ef;
-  color: #a53532;
+  color: var(--wafa-red);
   border-radius: 9px;
   display: flex;
 }
@@ -798,7 +805,7 @@ nav a.active {
   width: 80px;
 }
 .notice > svg {
-  color: #a53532;
+  color: var(--wafa-red);
   flex-shrink: 0;
 }
 .divider {
@@ -1870,18 +1877,68 @@ summary {
   font-size: 32px;
 }
 .review-entry {
-  padding: 16px 0;
-  border-top: 1px solid #e2e1de;
+  display: grid;
+  gap: 12px;
+  margin-top: 14px;
+  padding: 16px 18px;
+  border: 1px solid var(--wafa-warm-gray);
+  border-inline-start: 4px solid var(--wafa-red);
+  border-radius: 16px;
+  background: var(--wafa-light-gray);
   overflow-wrap: anywhere;
 }
-.review-entry > div {
+.review-analytics > h3 {
+  margin-top: 22px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--border);
+}
+.review-entry-header {
   display: flex;
   justify-content: space-between;
+  align-items: center;
   gap: 16px;
 }
+.review-rating {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 11px;
+  border-radius: 999px;
+  background: var(--wafa-red);
+  color: var(--wafa-charcoal);
+  font-size: 14px;
+  font-weight: 750;
+  line-height: 1.5;
+}
 .review-entry time {
+  padding: 4px 10px;
+  border: 1px solid var(--wafa-warm-gray);
+  border-radius: 999px;
+  background: var(--surface);
   font-size: 13px;
-  color: #55544f;
+  color: var(--muted);
+  white-space: nowrap;
+}
+.review-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.review-tags span {
+  padding: 4px 11px;
+  border: 1px solid var(--wafa-warm-gray);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--muted);
+  font-size: 12px;
+}
+.review-quote {
+  margin: 0;
+  padding: 9px 13px;
+  border-inline-start: 3px solid var(--wafa-medium-gray);
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--wafa-charcoal);
 }
 .review-analytics {
   margin-top: 0;
