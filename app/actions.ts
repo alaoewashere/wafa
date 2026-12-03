@@ -8,7 +8,7 @@ import { cookies } from "next/headers";
 import { after } from "next/server";
 import { notifyWallet } from "@/lib/wallet";
 import { db } from "@/lib/supabase";
-import { verifiedUser, workspace } from "@/lib/workspace";
+import { verifiedUser, workspaceFor } from "@/lib/workspace";
 import type { ActionState } from "@/lib/types";
 const name = z.string().trim().min(1).max(100);
 const timeZone = z.enum(["Europe/Istanbul", "Asia/Riyadh", "UTC"]);
@@ -112,7 +112,7 @@ export async function settings(
     })
     .safeParse(Object.fromEntries(form));
   if (!parsed.success) return { error: "تحقق من الحقول والمنطقة الزمنية." };
-  const w = await workspace();
+  const w = await workspaceFor(false, false);
   const client = await db();
   const { error } = await client.rpc("save_review_settings", {
     s: w.shop.id,
@@ -153,7 +153,7 @@ export async function addCustomer(
   _: ActionState,
   form: FormData,
 ): Promise<ActionState> {
-  const w = await workspace();
+  const w = await workspaceFor(false, false);
   const parsed = z
     .object({ name, phone: z.string().max(32) })
     .safeParse(Object.fromEntries(form));
@@ -262,7 +262,7 @@ export async function stampVisitDay(
     .regex(/^\d{4}-\d{2}-\d{2}$/)
     .safeParse(form.get("day"));
   if (!day.success) return { error: "طلب غير صالح." };
-  const w = await workspace();
+  const w = await workspaceFor(false, false);
   const { client } = await verifiedUser();
   const { data, error } = await client.rpc("stamp_visit_day", {
     s: w.shop.id,

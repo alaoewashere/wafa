@@ -524,3 +524,57 @@ export const translations: Record<string, { en: string; tr: string }> = {
 };
 export const translate = (lang: Locale, text: string) =>
   lang === "ar" ? text : (translations[text]?.[lang] ?? text);
+
+export function translateVisibleText(
+  root: ParentNode,
+  from: Locale,
+  to: Locale,
+) {
+  if (from === to) return;
+
+  const targets = new Map<string, Set<string>>();
+  for (const [source, values] of Object.entries(translations)) {
+    const rendered = from === "ar" ? source : values[from];
+    const translated = to === "ar" ? source : values[to];
+    const choices = targets.get(rendered) ?? new Set<string>();
+    choices.add(translated);
+    targets.set(rendered, choices);
+  }
+
+  const replace = (value: string) => {
+    const leading = value.match(/^\s*/)?.[0] ?? "";
+    const trailing = value.match(/\s*$/)?.[0] ?? "";
+    const text = value.slice(
+      leading.length,
+      value.length - trailing.length || undefined,
+    );
+    const choices = targets.get(text);
+    if (!choices || choices.size !== 1) return value;
+    return leading + [...choices][0] + trailing;
+  };
+
+  const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+  while (walker.nextNode()) {
+    const node = walker.currentNode as Text;
+    const parent = node.parentElement;
+    if (
+      !parent ||
+      parent.closest(
+        "[data-no-translate], script, style, noscript, textarea, .review-quote",
+      )
+    )
+      continue;
+    node.textContent = replace(node.textContent ?? "");
+  }
+
+  const elements = root.querySelectorAll<HTMLElement>(
+    "[placeholder], [aria-label], [title]",
+  );
+  for (const element of elements) {
+    if (element.closest("[data-no-translate], .review-quote")) continue;
+    for (const attribute of ["placeholder", "aria-label", "title"] as const) {
+      const value = element.getAttribute(attribute);
+      if (value) element.setAttribute(attribute, replace(value));
+    }
+  }
+}

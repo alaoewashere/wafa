@@ -53,8 +53,10 @@ export async function Shell({
         <div className="shop-context">
           <Scissors size={20} />
           <div>
-            <strong>{lang === "ar" ? w.shop.name_ar : w.shop.name_en}</strong>
-            <small>{w.branch.name}</small>
+            <strong data-no-translate>
+              {lang === "ar" ? w.shop.name_ar : w.shop.name_en}
+            </strong>
+            <small data-no-translate>{w.branch.name}</small>
           </div>
         </div>
         {memberships.length > 1 && (
@@ -63,7 +65,7 @@ export async function Shell({
               {t("مساحة العمل")}
               <select name="shop" defaultValue={w.shop.id}>
                 {memberships.map((s) => (
-                  <option key={s.id} value={s.id}>
+                  <option key={s.id} value={s.id} data-no-translate>
                     {s.name}
                   </option>
                 ))}
@@ -115,16 +117,18 @@ export async function Heading({
   title,
   subtitle,
   children,
+  preserveTitle = false,
 }: {
   title: string;
   subtitle: string;
   children?: React.ReactNode;
+  preserveTitle?: boolean;
 }) {
   const { t, lang } = await getI18n();
   return (
     <div className="page-heading">
       <div>
-        <h1>{title}</h1>
+        <h1 data-no-translate={preserveTitle || undefined}>{title}</h1>
         <p>{subtitle}</p>
       </div>
       {children}
@@ -169,11 +173,11 @@ export async function LoyaltyCard({
     <div className="loyalty-card">
       <div className="card-top">
         <img src="/brand/wafa-cat-logo-light.svg" alt="Wafa" />
-        <small>{shop}</small>
+        <small data-no-translate>{shop}</small>
       </div>
       <div className="card-person">
         <div>
-          <strong>{name}</strong>
+          <strong data-no-translate>{name}</strong>
           <small>{t("بطاقة الولاء")}</small>
         </div>
         <img src="/brand/wafa-cat.webp" alt="" />
@@ -230,7 +234,7 @@ export async function Activity({
             )}
           </span>
           <div>
-            <strong>
+            <strong data-no-translate>
               {customers.find((c) => c.id === e.customer_id)?.name ?? t("زبون")}
             </strong>
             <small>{names[e.kind]}</small>
@@ -279,7 +283,9 @@ export async function Overview({ w }: { w: Workspace }) {
         <div className="hero-copy">
           <span>
             <Scissors size={18} /> {t("برنامج ولاء")}{" "}
-            {lang === "ar" ? w.shop.name_ar : w.shop.name_en}
+            <span data-no-translate>
+              {lang === "ar" ? w.shop.name_ar : w.shop.name_en}
+            </span>
           </span>
           <h1>
             {t("كل زيارة تقرّبهم")}
@@ -433,7 +439,7 @@ export async function CustomerList({
             >
               <span className="avatar">{c.name[0]}</span>
               <div>
-                <strong>{c.name}</strong>
+                <strong data-no-translate>{c.name}</strong>
                 <small>{t("بطاقة ولاء رقمية")}</small>
               </div>
               {c.stamps === 5 ? (
@@ -468,7 +474,11 @@ export async function Details({
   const { t, lang } = await getI18n();
   return (
     <>
-      <Heading title={c.name} subtitle={t("بطاقة الزبون وسجل الولاء")}>
+      <Heading
+        title={c.name}
+        subtitle={t("بطاقة الزبون وسجل الولاء")}
+        preserveTitle
+      >
         <Link className="button secondary" href="/dashboard/customers">
           {t("كل الزبائن")}
         </Link>
@@ -478,7 +488,7 @@ export async function Details({
           <div className="person-heading">
             <span className="avatar">{c.name[0]}</span>
             <div>
-              <h2>{c.name}</h2>
+              <h2 data-no-translate>{c.name}</h2>
               <p>{t("عضو ببرنامج الولاء")}</p>
             </div>
           </div>
@@ -545,7 +555,7 @@ export async function Rewards({ w }: { w: Workspace }) {
             ready.map((c) => (
               <div className="reward-row" key={c.id}>
                 <div>
-                  <strong>{c.name}</strong>
+                  <strong data-no-translate>{c.name}</strong>
                   <small>{t("جمّع كل الأختام")}</small>
                 </div>
                 <LoyaltyControls
@@ -586,8 +596,10 @@ export async function ShopQR({ w }: { w: Workspace }) {
       />
       <div className="columns">
         <section className="panel poster">
-          <h2>{lang === "ar" ? w.shop.name_ar : w.shop.name_en}</h2>
-          <p>{w.branch.name}</p>
+          <h2 data-no-translate>
+            {lang === "ar" ? w.shop.name_ar : w.shop.name_en}
+          </h2>
+          <p data-no-translate>{w.branch.name}</p>
           <QR value={url} />
           <p>{t("امسح الرمز وانضم لبرنامج الولاء.")}</p>
           <QRTools url={url} />

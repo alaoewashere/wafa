@@ -13,41 +13,85 @@ export const verifiedUser = cache(async () => {
     redirect("/login");
   return { client, user };
 });
-export const workspace = cache(async (): Promise<Workspace> => {
-  const { client, user } = await verifiedUser();
-  const { data: members, error } = await client
-    .from("shop_memberships")
-    .select("shop_id,role")
-    .eq("user_id", user.id)
-    .eq("active", true)
-    .order("created_at");
-  if (error)
-    throw Error("تعذّر تحميل مساحة العمل. تحقق من إعداد قاعدة البيانات.");
-  if (!members?.length) redirect("/onboarding/workspace");
-  const selected = (await cookies()).get("wafa-workspace")?.value;
-  const member = members.find((m) => m.shop_id === selected) ?? members[0];
-  const results = await Promise.all([
-    client.from("shops").select("*").eq("id", member.shop_id).single(),
-    client
-      .from("branches")
-      .select("*")
-      .eq("shop_id", member.shop_id)
-      .order("created_at")
-      .limit(1)
-      .single(),
-    allRows(client, "customers", member.shop_id),
-    allRows(client, "stamp_events", member.shop_id),
-  ]);
-  if (results.some((r) => r.error))
-    throw Error("تعذّر تحميل البيانات. حاول مجدداً.");
-  return {
-    shop: results[0].data,
-    branch: results[1].data,
-    customers: results[2].data ?? [],
-    events: results[3].data ?? [],
-    role: member.role,
-  } as Workspace;
-});
+const loadWorkspace = cache(
+  async (
+    includeCustomers: boolean,
+    includeEvents: boolean,
+    customerId: string,
+    recentEvents: number,
+    readyCustomers: boolean,
+  ): Promise<Workspace> => {
+    const { client, user } = await verifiedUser();
+    const { data: members, error } = await client
+      .from("shop_memberships")
+      .select("shop_id,role")
+      .eq("user_id", user.id)
+      .eq("active", true)
+      .order("created_at");
+    if (error)
+      throw Error("تعذّر تحميل مساحة العمل. تحقق من إعداد قاعدة البيانات.");
+    if (!members?.length) redirect("/onboarding/workspace");
+    const selected = (await cookies()).get("wafa-workspace")?.value;
+    const member = members.find((m) => m.shop_id === selected) ?? members[0];
+    const [shop, branch, customers, events] = await Promise.all([
+      client.from("shops").select("*").eq("id", member.shop_id).single(),
+      client
+        .from("branches")
+        .select("*")
+        .eq("shop_id", member.shop_id)
+        .order("created_at")
+        .limit(1)
+        .single(),
+      customerId
+        ? client
+            .from("customers")
+            .select("*")
+            .eq("shop_id", member.shop_id)
+            .eq("id", customerId)
+            .then((result) => ({ data: result.data, error: result.error }))
+        : includeCustomers
+          ? allRows(client, "customers", member.shop_id)
+          : readyCustomers
+            ? client
+                .from("customers")
+                .select("*")
+                .eq("shop_id", member.shop_id)
+                .eq("stamps", 5)
+                .order("created_at", { ascending: false })
+            : Promise.resolve({ data: [], error: null }),
+      includeEvents || recentEvents > 0
+        ? recentEvents > 0
+          ? client
+              .from("stamp_events")
+              .select("*")
+              .eq("shop_id", member.shop_id)
+              .order("created_at", { ascending: false })
+              .limit(recentEvents)
+              .then((result) => ({ data: result.data, error: result.error }))
+          : allRows(client, "stamp_events", member.shop_id)
+        : Promise.resolve({ data: [], error: null }),
+    ]);
+    if ([shop, branch, customers, events].some((r) => r.error))
+      throw Error("تعذّر تحميل البيانات. حاول مجدداً.");
+    return {
+      shop: shop.data,
+      branch: branch.data,
+      customers: customers.data ?? [],
+      events: events.data ?? [],
+      role: member.role,
+      membershipCount: members.length,
+    } as Workspace;
+  },
+);
+
+export const workspace = () => loadWorkspace(true, true, "", 0, false);
+export const workspaceFor = (
+  customers: boolean,
+  events: boolean,
+  customerId = "",
+  recentEvents = 0,
+  readyCustomers = false,
+) => loadWorkspace(customers, events, customerId, recentEvents, readyCustomers);
 
 async function allRows(
   client: Awaited<ReturnType<typeof db>>,

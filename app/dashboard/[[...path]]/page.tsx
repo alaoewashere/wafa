@@ -1,7 +1,7 @@
 import { VisitCalendar, type Visit } from "@/components/visit-calendar";
 import { dayKey } from "@/lib/time";
 import { getI18n } from "@/lib/i18n-server";
-import { workspace, verifiedUser } from "@/lib/workspace";
+import { workspaceFor, verifiedUser } from "@/lib/workspace";
 import type { ReviewMetrics } from "@/components/review-analytics";
 import {
   Shell,
@@ -27,22 +27,32 @@ export default async function Dashboard({
     day?: string;
   }>;
 }) {
-  const [i18n, w, routeParams, search, result] = await Promise.all([
+  const [i18n, routeParams, search] = await Promise.all([
     getI18n(),
-    workspace(),
     params,
     searchParams,
-    (async () => {
-      const { client } = await verifiedUser();
-      const shops = await client.from("shops").select("id,name_ar,name_en");
-      return { shops, client };
-    })(),
   ]);
-  const { lang } = i18n;
   const { path = [] } = routeParams;
   const key = path.join("/");
-  const { data: shops } = result.shops;
-  const client = result.client;
+  const customerId =
+    path[0] === "customers" && path.length === 2 ? path[1] : "";
+  const needCustomers = !key || key === "customers" || !!customerId;
+  const needEvents = !key;
+  const recentEvents = key === "reports" ? 100 : 0;
+  const w = await workspaceFor(
+    needCustomers,
+    needEvents,
+    customerId,
+    recentEvents,
+    key === "rewards",
+  );
+  const { client } = await verifiedUser();
+  const shops =
+    (w.membershipCount ?? 1) > 1
+      ? await client.from("shops").select("id,name_ar,name_en")
+      : { data: [], error: null };
+  const { lang } = i18n;
+  const { data: shopRows } = shops;
   let screen: React.ReactNode;
   if (!key) {
     screen = <Overview w={w} />;
@@ -106,25 +116,47 @@ export default async function Dashboard({
   } else if (path[0] === "customers" && path.length === 2) {
     const c = w.customers.find((c) => c.id === path[1]);
     if (!c) notFound();
-    const { data: token, error } = await client.rpc("customer_qr", { c: c.id });
-    if (error) throw Error("QR unavailable");
-    screen = <Details w={w} c={c} token={token} />;
+    const [{ data: token, error }, activity] = await Promise.all([
+      client.rpc("customer_qr", { c: c.id }),
+      client
+        .from("stamp_events")
+        .select("*")
+        .eq("shop_id", w.shop.id)
+        .eq("customer_id", c.id)
+        .order("created_at", { ascending: false }),
+    ]);
+    if (error || activity.error) throw Error("Customer details unavailable");
+    screen = (
+      <Details w={{ ...w, events: activity.data ?? [] }} c={c} token={token} />
+    );
   } else if (key === "rewards") screen = <Rewards w={w} />;
   else if (key === "scan") screen = <ScanPage />;
   else if (key === "qr") screen = <ShopQR w={w} />;
   else if (key === "reports") {
-    const { data: metrics, error } = await client.rpc("review_analytics", {
-      s: w.shop.id,
-    });
-    if (error) throw Error("Review analytics unavailable");
-    screen = <Reports w={w} metrics={metrics as ReviewMetrics} />;
+    const customerIds = [
+      ...new Set(w.events.map((event) => event.customer_id)),
+    ];
+    const [analytics, recentCustomers] = await Promise.all([
+      client.rpc("review_analytics", { s: w.shop.id }),
+      customerIds.length
+        ? client.from("customers").select("*").in("id", customerIds)
+        : Promise.resolve({ data: [], error: null }),
+    ]);
+    if (analytics.error || recentCustomers.error)
+      throw Error("Reports unavailable");
+    screen = (
+      <Reports
+        w={{ ...w, customers: recentCustomers.data ?? [] }}
+        metrics={analytics.data as ReviewMetrics}
+      />
+    );
   } else if (key === "settings") screen = <Settings w={w} />;
   else notFound();
   return (
     <Shell
       w={w}
       path={key}
-      memberships={(shops ?? []).map((s) => ({
+      memberships={(shopRows ?? []).map((s) => ({
         id: s.id,
         name: lang === "ar" ? s.name_ar : s.name_en,
       }))}

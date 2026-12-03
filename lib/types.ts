@@ -35,5 +35,6 @@ export type Workspace = {
   role: string;
   customers: Customer[];
   events: StampEvent[];
+  membershipCount?: number;
 };
 export type ActionState = { error?: string; message?: string };

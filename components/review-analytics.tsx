@@ -58,11 +58,7 @@ export async function ReviewAnalytics({ data }: { data: ReviewMetrics }) {
                 </strong>
                 <time dateTime={r.created_at}>
                   {new Date(r.created_at).toLocaleDateString(
-                    lang === "tr"
-                      ? "tr-TR"
-                      : lang === "en"
-                        ? "en-GB"
-                        : "ar",
+                    lang === "tr" ? "tr-TR" : lang === "en" ? "en-GB" : "ar",
                   )}
                 </time>
               </div>
@@ -74,7 +70,7 @@ export async function ReviewAnalytics({ data }: { data: ReviewMetrics }) {
                 </div>
               )}
               {r.comment && (
-                <p className="review-quote" title={r.comment}>
+                <p className="review-quote" data-no-translate title={r.comment}>
                   {r.comment}
                 </p>
               )}
