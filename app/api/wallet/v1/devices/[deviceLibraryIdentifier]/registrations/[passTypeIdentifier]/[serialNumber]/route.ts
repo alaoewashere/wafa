@@ -37,12 +37,10 @@ export async function POST(request: Request, context: Params) {
     )
       return new Response(null, { status: 400 });
     const client = admin();
-    const { error: deviceError } = await client
-      .from("wallet_devices")
-      .upsert({
-        device_id: result.deviceLibraryIdentifier,
-        push_token: body.pushToken,
-      });
+    const { error: deviceError } = await client.from("wallet_devices").upsert({
+      device_id: result.deviceLibraryIdentifier,
+      push_token: body.pushToken,
+    });
     if (deviceError) throw deviceError;
     const { data: prior } = await client
       .from("wallet_registrations")
@@ -51,12 +49,10 @@ export async function POST(request: Request, context: Params) {
       .eq("device_id", result.deviceLibraryIdentifier)
       .maybeSingle();
     if (prior) return new Response(null, { status: 200 });
-    const { error } = await client
-      .from("wallet_registrations")
-      .insert({
-        customer_id: result.card.customer_id,
-        device_id: result.deviceLibraryIdentifier,
-      });
+    const { error } = await client.from("wallet_registrations").insert({
+      customer_id: result.card.customer_id,
+      device_id: result.deviceLibraryIdentifier,
+    });
     if (error) throw error;
     return new Response(null, { status: 201 });
   } catch (error) {

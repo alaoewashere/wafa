@@ -4,6 +4,7 @@ import { connect } from "node:http2";
 import { createClient } from "@supabase/supabase-js";
 import { PKPass } from "passkit-generator";
 import sharp from "sharp";
+import { certificatePem, privateKeyPem } from "./wallet-pem";
 
 export const passType = () => process.env.WALLET_PASS_TYPE_ID ?? "";
 export const walletReady = () =>
@@ -27,7 +28,6 @@ export function admin() {
     },
   );
 }
-const pem = (value: string | undefined) => (value ?? "").replace(/\\n/g, "\n");
 export type WalletCard = {
   serial: string;
   auth_token: string;
@@ -43,7 +43,40 @@ export async function walletCard(serial: string): Promise<WalletCard | null> {
   if (error) throw error;
   return data as WalletCard | null;
 }
-export async function buildPass(card: WalletCard) {
+export async function buildPass(card: WalletCard, language: string = "ar") {
+  const lang = language === "tr" || language === "en" ? language : "ar";
+  const text = {
+    ar: {
+      card: "بطاقة ولاء وفا",
+      stamps: "الأختام",
+      customer: "الزبون",
+      shop: "المحل",
+      reward: "المكافأة",
+      ready: "مكافأتك جاهزة",
+      rule: "خمس حلاقات، والسادسة هدية",
+      scan: "امسح لإضافة ختم",
+    },
+    en: {
+      card: "Wafa loyalty card",
+      stamps: "Stamps",
+      customer: "Customer",
+      shop: "Shop",
+      reward: "Reward",
+      ready: "Your reward is ready",
+      rule: "Five haircuts, the sixth is free",
+      scan: "Scan to add a stamp",
+    },
+    tr: {
+      card: "Wafa sadakat kartı",
+      stamps: "Damgalar",
+      customer: "Müşteri",
+      shop: "İşletme",
+      reward: "Ödül",
+      ready: "Ödülünüz hazır",
+      rule: "Beş saç kesimi, altıncısı hediye",
+      scan: "Damga eklemek için tarayın",
+    },
+  }[lang];
   if (!walletReady()) throw new Error("Wallet signing is not configured");
   const artwork = await readFile(
     join(process.cwd(), "public/brand/wafa-cat.webp"),
@@ -76,32 +109,29 @@ export async function buildPass(card: WalletCard) {
           passTypeIdentifier: passType(),
           teamIdentifier: process.env.WALLET_TEAM_ID,
           organizationName: "Wafa",
-          description: "بطاقة ولاء وفا",
+          description: text.card,
           serialNumber: card.serial,
           authenticationToken: card.auth_token,
-          webServiceURL: `${process.env.APP_URL}/api/wallet`,
+          webServiceURL: `${process.env.APP_URL}/api/wallet/${lang}`,
           logoText: "وفا",
           backgroundColor: "rgb(19, 19, 19)",
           foregroundColor: "rgb(255, 255, 255)",
           labelColor: "rgb(218, 217, 212)",
           storeCard: {
             primaryFields: [
-              { key: "stamps", label: "الأختام", value: `${card.stamps}/5` },
+              { key: "stamps", label: text.stamps, value: `${card.stamps}/5` },
             ],
             secondaryFields: [
-              { key: "customer", label: "الزبون", value: card.name },
+              { key: "customer", label: text.customer, value: card.name },
             ],
             auxiliaryFields: [
-              { key: "shop", label: "المحل", value: card.shop_name },
+              { key: "shop", label: text.shop, value: card.shop_name },
             ],
             backFields: [
               {
                 key: "reward",
-                label: "المكافأة",
-                value:
-                  card.stamps === 5
-                    ? "مكافأتك جاهزة"
-                    : "خمس حلاقات، والسادسة هدية",
+                label: text.reward,
+                value: card.stamps === 5 ? text.ready : text.rule,
               },
             ],
           },
@@ -110,17 +140,19 @@ export async function buildPass(card: WalletCard) {
               format: "PKBarcodeFormatQR",
               message: `${process.env.APP_URL}/s/${card.stamp_token}`,
               messageEncoding: "iso-8859-1",
-              altText: "امسح لإضافة ختم",
+              altText: text.scan,
             },
           ],
         }),
       ),
     },
     {
-      wwdr: pem(process.env.WALLET_WWDR_CERT),
-      signerCert: pem(process.env.WALLET_SIGNER_CERT),
-      signerKey: pem(process.env.WALLET_SIGNER_KEY),
-      signerKeyPassphrase: process.env.WALLET_SIGNER_KEY_PASSPHRASE,
+      wwdr: certificatePem(process.env.WALLET_WWDR_CERT),
+      signerCert: certificatePem(process.env.WALLET_SIGNER_CERT),
+      signerKey: privateKeyPem(
+        process.env.WALLET_SIGNER_KEY,
+        process.env.WALLET_SIGNER_KEY_PASSPHRASE,
+      ),
     },
   );
   return pass.getAsBuffer();
@@ -159,9 +191,11 @@ export async function notifyWallet(customerId: string) {
   if (deviceError) throw deviceError;
   if (!devices?.length) return;
   const session = connect("https://api.push.apple.com", {
-    cert: pem(process.env.WALLET_SIGNER_CERT),
-    key: pem(process.env.WALLET_SIGNER_KEY),
-    passphrase: process.env.WALLET_SIGNER_KEY_PASSPHRASE,
+    cert: certificatePem(process.env.WALLET_SIGNER_CERT),
+    key: privateKeyPem(
+      process.env.WALLET_SIGNER_KEY,
+      process.env.WALLET_SIGNER_KEY_PASSPHRASE,
+    ),
   });
   const failures: Error[] = [];
   session.on("error", (error) => failures.push(error));
@@ -191,7 +225,9 @@ export async function notifyWallet(customerId: string) {
           req.end("{}");
         });
       } catch (error) {
-        failures.push(error instanceof Error ? error : new Error(String(error)));
+        failures.push(
+          error instanceof Error ? error : new Error(String(error)),
+        );
       }
     }
   } finally {

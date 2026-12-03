@@ -12,6 +12,21 @@ import type { ActionState, Shop, Customer } from "@/lib/types";
 import * as Dialog from "@radix-ui/react-dialog";
 import { X } from "lucide-react";
 const copy = {
+  tr: {
+    welcome: "Tekrar hoş geldiniz",
+    intro:
+      "E-posta adresinizi ve şifrenizi girin. İlk ziyaretiniz mi? Adresinizi doğrulamak için e-posta göndereceğiz.",
+    email: "E-posta adresi",
+    password: "Şifre",
+    continue: "Devam et",
+    setup: "İşletmenizi hazırlayalım",
+    setupIntro: "Berberiniz ve ilk şubeniz için bir çalışma alanı oluşturun.",
+    en: "İşletmenin İngilizce adı",
+    ar: "İşletmenin Arapça adı",
+    branch: "Şube adı",
+    zone: "Saat dilimi",
+    create: "Çalışma alanı oluştur",
+  },
   ar: {
     welcome: "أهلاً برجعتك",
     intro: "ادخل بريدك وكلمة المرور. أول مرة؟ سنرسل لك رسالة لتأكيد بريدك.",
@@ -153,7 +168,7 @@ export function AuthForm({
   next?: string;
   verificationError?: boolean;
 }) {
-  const [lang, setLang] = useState<"ar" | "en">("ar");
+  const [lang, setLang] = useState<"ar" | "en" | "tr">("ar");
   const t = copy[lang];
   const [state, action, pending] = useActionState(
     kind === "login" ? authenticate : setup,
@@ -164,13 +179,16 @@ export function AuthForm({
       className={"auth-card " + (kind === "setup" ? "setup-card" : "")}
       dir={lang === "ar" ? "rtl" : "ltr"}
     >
-      <button
-        type="button"
+      <select
         className="language"
-        onClick={() => setLang(lang === "ar" ? "en" : "ar")}
+        aria-label="Language / Dil / اللغة"
+        value={lang}
+        onChange={(e) => setLang(e.target.value as "ar" | "en" | "tr")}
       >
-        {lang === "ar" ? "EN" : "AR"}
-      </button>
+        <option value="ar">AR</option>
+        <option value="en">EN</option>
+        <option value="tr">TR</option>
+      </select>
       {kind === "login" ? (
         <img
           className="auth-logo"
@@ -198,12 +216,16 @@ export function AuthForm({
               requiredMessage={
                 lang === "ar"
                   ? "اكتب بريدك الإلكتروني"
-                  : "Enter your email address"
+                  : lang === "tr"
+                    ? "E-posta adresinizi girin"
+                    : "Enter your email address"
               }
               invalidMessage={
                 lang === "ar"
                   ? "اكتب بريداً إلكترونياً صحيحاً"
-                  : "Enter a valid email address"
+                  : lang === "tr"
+                    ? "Geçerli bir e-posta adresi girin"
+                    : "Enter a valid email address"
               }
             />
             <FieldInput
@@ -215,12 +237,18 @@ export function AuthForm({
               autoComplete="current-password"
               required
               requiredMessage={
-                lang === "ar" ? "اكتب كلمة المرور" : "Enter your password"
+                lang === "ar"
+                  ? "اكتب كلمة المرور"
+                  : lang === "tr"
+                    ? "Şifrenizi girin"
+                    : "Enter your password"
               }
               invalidMessage={
                 lang === "ar"
                   ? "كلمة المرور ٦ أحرف على الأقل"
-                  : "Use at least 6 characters"
+                  : lang === "tr"
+                    ? "En az 6 karakter kullanın"
+                    : "Use at least 6 characters"
               }
             />
           </>
