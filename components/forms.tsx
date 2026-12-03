@@ -15,8 +15,7 @@ import { X } from "lucide-react";
 const copy = {
   tr: {
     welcome: "Tekrar hoş geldiniz",
-    intro:
-      "E-posta adresinizi ve şifrenizi girin. İlk ziyaretiniz mi? Adresinizi doğrulamak için e-posta göndereceğiz.",
+    intro: "Mağazanızın siparişlerini yönetmek için giriş yapın.",
     email: "E-posta adresi",
     password: "Şifre",
     continue: "Devam et",
@@ -30,7 +29,7 @@ const copy = {
   },
   ar: {
     welcome: "أهلاً برجعتك",
-    intro: "ادخل بريدك وكلمة المرور. أول مرة؟ سنرسل لك رسالة لتأكيد بريدك.",
+    intro: "سجّل دخولك لإدارة طلبات محلك.",
     email: "البريد الإلكتروني",
     password: "كلمة المرور",
     continue: "متابعة",
@@ -44,8 +43,7 @@ const copy = {
   },
   en: {
     welcome: "Welcome back",
-    intro:
-      "Enter your email and password. First visit? We’ll send an email to verify your address.",
+    intro: "Sign in to manage your shop’s orders.",
     email: "Email address",
     password: "Password",
     continue: "Continue",

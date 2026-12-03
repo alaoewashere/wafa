@@ -58,7 +58,7 @@ export function LanguageSelect({
         data-language={lang}
         onClick={() => setLanguage(nextLanguage[lang])}
       >
-        {lang === "ar" ? "العربية" : lang.toUpperCase()}
+        <span>{lang === "ar" ? "العربية" : lang.toUpperCase()}</span>
       </button>
     );
   }
