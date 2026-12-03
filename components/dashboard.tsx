@@ -72,7 +72,7 @@ export async function Shell({
             <button className="secondary">{t("اختيار")}</button>
           </form>
         )}
-        <LanguageSelect />
+        <LanguageSelect className="language" />
         <small className="nav-caption">{t("مساحة العمل")}</small>
         <nav>
           {navigation.map(([href, label, Icon]) => (

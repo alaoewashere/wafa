@@ -1503,7 +1503,8 @@ nav a.active {
   border-color: var(--border);
   min-width: 44px;
 }
-.auth-card > .language {
+.auth-card > .language,
+.sidebar > .language {
   width: 48px;
   min-width: 48px;
   height: 44px;
@@ -1523,7 +1524,8 @@ nav a.active {
   box-shadow: none;
   cursor: pointer;
 }
-.auth-card > .language > span {
+.auth-card > .language > span,
+.sidebar > .language > span {
   display: flex;
   width: 44px;
   height: 34px;
@@ -1534,12 +1536,18 @@ nav a.active {
   background: #fff;
   box-shadow: 0 2px 8px #38241f0a;
 }
-.auth-card > .language[data-language="ar"] {
+.auth-card > .language[data-language="ar"],
+.sidebar > .language[data-language="ar"] {
   width: 74px;
   min-width: 74px;
 }
-.auth-card > .language[data-language="ar"] > span {
+.auth-card > .language[data-language="ar"] > span,
+.sidebar > .language[data-language="ar"] > span {
   width: 70px;
+}
+.sidebar > .language {
+  position: static;
+  margin: 8px 0 12px;
 }
 .setup-card {
   width: 460px;
