@@ -51,6 +51,12 @@ beforeAll(async () => {
   await db.exec(
     readFileSync("supabase/migrations/20261203021210_wafa_core.sql", "utf8"),
   );
+  await db.exec(
+    readFileSync(
+      "supabase/migrations/20261203155912_customer_visit_calendar.sql",
+      "utf8",
+    ),
+  );
   a = String(
     (
       await as(
@@ -347,5 +353,219 @@ describe("actual migration with two tenant roles", () => {
         await as(alice, "select stamps from public.customers where id=$1", [ca])
       )[0].stamps,
     ).toBe(2);
+  });
+});
+
+describe("visit calendar", () => {
+  it("owner records an idempotent missed visit; other tenant and anonymous callers cannot", async () => {
+    const day = String(
+      (
+        await as(
+          alice,
+          "select (clock_timestamp() at time zone 'Europe/Istanbul')::date::text as d",
+        )
+      )[0].d,
+    );
+    await as(alice, "select public.record_visit($1,$2)", [ca, day]);
+    await as(alice, "select public.record_visit($1,$2)", [ca, day]);
+    expect(
+      (
+        await as(
+          alice,
+          "select count(*)::int n from public.customer_visits where customer_id=$1 and visit_day=$2",
+          [ca, day],
+        )
+      )[0].n,
+    ).toBe(1);
+    expect(
+      await as(
+        bob,
+        "select * from public.customer_visits where customer_id=$1",
+        [ca],
+      ),
+    ).toEqual([]);
+    await expect(
+      as(bob, "select public.record_visit($1,$2)", [ca, day]),
+    ).rejects.toThrow("unauthorized");
+    await expect(
+      as(null, "select public.record_visit($1,$2)", [ca, day]),
+    ).rejects.toThrow("permission denied");
+    await expect(
+      as(alice, "select public.record_visit($1,'2099-01-01')", [ca]),
+    ).rejects.toThrow("invalid_day");
+    await expect(
+      as(bob, "select public.stamp_visit_day($1,$2)", [a, day]),
+    ).rejects.toThrow("unauthorized");
+  });
+  it("bulk skips stamped visits, applies to unstamped visits once, and ignores joins", async () => {
+    const day = String(
+      (
+        await as(
+          alice,
+          "select (clock_timestamp() at time zone 'Europe/Istanbul')::date::text as d",
+        )
+      )[0].d,
+    );
+    const add = async (n: string) =>
+      String(
+        (
+          await as(null, "select public.join_customer($1,$2,'',$3,$4) id", [
+            slugA,
+            n,
+            randomUUID().replaceAll("-", "").repeat(2),
+            randomUUID().replaceAll("-", "").repeat(2),
+          ])
+        )[0].id,
+      );
+    const fresh = await add("Fresh visitor"),
+      absent = await add("Not visited");
+    await as(alice, "select public.record_visit($1,$2)", [fresh, day]);
+    const result = (
+      await as(alice, "select public.stamp_visit_day($1,$2) result", [a, day])
+    )[0].result as { stamped: number; skipped: number };
+    expect(result.stamped).toBe(1);
+    expect(result.skipped).toBeGreaterThan(0);
+    expect(
+      (
+        (
+          await as(alice, "select public.stamp_visit_day($1,$2) result", [
+            a,
+            day,
+          ])
+        )[0].result as { stamped: number }
+      ).stamped,
+    ).toBe(0);
+    expect(
+      (
+        await as(alice, "select stamps from public.customers where id=$1", [
+          fresh,
+        ])
+      )[0].stamps,
+    ).toBe(1);
+    expect(
+      (
+        await as(alice, "select stamps from public.customers where id=$1", [
+          absent,
+        ])
+      )[0].stamps,
+    ).toBe(0);
+    // Undo remains an explicit decision, not silently reversed by a bulk retry.
+    await change("undo", 1, randomUUID(), fresh);
+    expect(
+      (
+        (
+          await as(alice, "select public.stamp_visit_day($1,$2) result", [
+            a,
+            day,
+          ])
+        )[0].result as { stamped: number }
+      ).stamped,
+    ).toBe(0);
+  });
+  it("barbers can register a verified personal scan but cannot manually add visits or bulk stamp", async () => {
+    const barber = randomUUID();
+    await db.exec("reset role");
+    await query("insert into auth.users values($1,now(),false)", [barber]);
+    await query(
+      "insert into public.shop_memberships(shop_id,user_id,role) values($1,$2,'barber')",
+      [a, barber],
+    );
+    const day = String(
+      (
+        await as(
+          barber,
+          "select (clock_timestamp() at time zone 'Europe/Istanbul')::date::text as d",
+        )
+      )[0].d,
+    );
+    await as(barber, "select public.record_visit($1,$2,$3)", [ca, day, stamp]);
+    await expect(
+      as(barber, "select public.record_visit($1,$2)", [ca, day]),
+    ).rejects.toThrow("unauthorized");
+    await expect(
+      as(barber, "select public.stamp_visit_day($1,$2)", [a, day]),
+    ).rejects.toThrow("unauthorized");
+    await expect(
+      as(barber, "select public.record_visit($1,$2,$3)", [
+        ca,
+        day,
+        "d".repeat(64),
+      ]),
+    ).rejects.toThrow("unauthorized");
+  });
+});
+
+describe("daily stamping limits", () => {
+  it("keeps cooldown and cap, and concurrent bulk submissions award only once", async () => {
+    await db.exec("reset role");
+    await query("update public.shops set cooldown_minutes=2880 where id=$1", [
+      a,
+    ]);
+    const day = String(
+      (
+        await as(
+          alice,
+          "select (clock_timestamp() at time zone 'Europe/Istanbul')::date::text d",
+        )
+      )[0].d,
+    );
+    const ids: string[] = [];
+    for (const n of [
+      "Cooldown visitor",
+      "Reward visitor",
+      "Eligible visitor",
+    ]) {
+      ids.push(
+        String(
+          (
+            await as(null, "select public.join_customer($1,$2,'',$3,$4) id", [
+              slugA,
+              n,
+              randomUUID().replaceAll("-", "").repeat(2),
+              randomUUID().replaceAll("-", "").repeat(2),
+            ])
+          )[0].id,
+        ),
+      );
+    }
+    await db.exec("reset role");
+    await query(
+      "update public.customers set stamps=1,last_stamp_at=clock_timestamp()-interval '1 hour' where id=$1",
+      [ids[0]],
+    );
+    await query("update public.customers set stamps=5 where id=$1", [ids[1]]);
+    for (const id of ids)
+      await as(alice, "select public.record_visit($1,$2)", [id, day]);
+    const results = await Promise.all([
+      query("select public.stamp_visit_day($1,$2) r", [a, day]),
+      query("select public.stamp_visit_day($1,$2) r", [a, day]),
+    ]);
+    expect(
+      results.reduce(
+        (sum, r) => sum + (r[0].r as { stamped: number }).stamped,
+        0,
+      ),
+    ).toBe(1);
+    expect(
+      (
+        await as(alice, "select stamps from public.customers where id=$1", [
+          ids[0],
+        ])
+      )[0].stamps,
+    ).toBe(1);
+    expect(
+      (
+        await as(alice, "select stamps from public.customers where id=$1", [
+          ids[1],
+        ])
+      )[0].stamps,
+    ).toBe(5);
+    expect(
+      (
+        await as(alice, "select stamps from public.customers where id=$1", [
+          ids[2],
+        ])
+      )[0].stamps,
+    ).toBe(1);
   });
 });

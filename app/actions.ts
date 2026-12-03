@@ -221,3 +221,63 @@ export async function loyalty(
           : "تمت إضافة الختم",
   };
 }
+
+export async function recordVisit(
+  _: ActionState,
+  form: FormData,
+): Promise<ActionState> {
+  const parsed = z
+    .object({
+      customer: z.uuid(),
+      day: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+      token: z
+        .string()
+        .regex(/^[a-f0-9]{64}$/)
+        .optional(),
+    })
+    .safeParse(Object.fromEntries(form));
+  if (!parsed.success) return { error: "طلب غير صالح." };
+  const { client } = await verifiedUser();
+  const { error } = await client.rpc("record_visit", {
+    c: parsed.data.customer,
+    d: parsed.data.day,
+    scan_token: parsed.data.token ?? null,
+  });
+  if (error) return { error: "تعذّرت العملية. حدّث الصفحة وحاول مجدداً." };
+  revalidatePath("/dashboard", "layout");
+  return { message: "تم تسجيل الزيارة" };
+}
+export async function stampVisitDay(
+  _: ActionState,
+  form: FormData,
+): Promise<ActionState & { stamped?: number; skipped?: number }> {
+  const day = z
+    .string()
+    .regex(/^\d{4}-\d{2}-\d{2}$/)
+    .safeParse(form.get("day"));
+  if (!day.success) return { error: "طلب غير صالح." };
+  const w = await workspace();
+  const { client } = await verifiedUser();
+  const { data, error } = await client.rpc("stamp_visit_day", {
+    s: w.shop.id,
+    d: day.data,
+  });
+  if (error) return { error: "تعذّرت العملية. حدّث الصفحة وحاول مجدداً." };
+  after(async () => {
+    for (const id of data.customers as string[]) {
+      try {
+        await notifyWallet(id);
+      } catch {
+        console.error("Wallet notification failed after daily stamping");
+      }
+    }
+  });
+  revalidatePath("/dashboard", "layout");
+  revalidatePath("/s/[token]", "page");
+  revalidatePath("/card/[token]", "page");
+  return {
+    message: "اكتملت العملية",
+    stamped: data.stamped,
+    skipped: data.skipped,
+  };
+}

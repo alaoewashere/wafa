@@ -1504,6 +1504,149 @@ nav a.active {
   }
 }
 
-.owner-language {width:100%;margin:10px 0 16px;min-height:44px;}
-[dir="ltr"] .hero h1 {line-height:1.2;letter-spacing:-1px;}
-@media(max-width:760px){[dir="ltr"] .shop-context{left:auto;right:14px;} .owner-language{max-width:220px;} .hero-copy,.panel,.content{min-width:0;} }
+.owner-language {
+  width: 100%;
+  margin: 10px 0 16px;
+  min-height: 44px;
+}
+[dir="ltr"] .hero h1 {
+  line-height: 1.2;
+  letter-spacing: -1px;
+}
+@media (max-width: 760px) {
+  [dir="ltr"] .shop-context {
+    left: auto;
+    right: 14px;
+  }
+  .owner-language {
+    max-width: 220px;
+  }
+  .hero-copy,
+  .panel,
+  .content {
+    min-width: 0;
+  }
+}
+.visit-calendar {
+  margin-bottom: 24px;
+}
+.calendar-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+.calendar-heading .calendar-nav {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.calendar-grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 8px;
+  margin: 24px 0;
+}
+.calendar-grid > strong {
+  text-align: center;
+  padding: 12px 0;
+  font-size: 14px;
+}
+.calendar-day,
+.calendar-future {
+  min-height: 90px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 4px;
+  border-radius: 16px;
+}
+.calendar-day {
+  border: 1px solid #dad9d4;
+}
+.calendar-day:hover {
+  background: #f2f2f2;
+}
+.calendar-day.active {
+  background: #fce7e5;
+  border-color: #e63d3a;
+  color: #a82626;
+}
+.calendar-day span {
+  font-size: 14px;
+}
+.calendar-future {
+  color: #999;
+}
+.calendar-detail {
+  border-top: 1px solid #dad9d4;
+  padding-top: 24px;
+}
+.visit-list {
+  padding: 0;
+  list-style: none;
+}
+.visit-list li {
+  display: flex;
+  gap: 16px;
+  justify-content: space-between;
+  border-bottom: 1px solid #dad9d4;
+  padding: 16px 0;
+}
+.visit-list li a {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.visit-form {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+  align-items: center;
+  margin-top: 20px;
+}
+.visit-form select {
+  flex: 1;
+  min-width: 140px;
+}
+.visit-form p {
+  flex-basis: 100%;
+}
+.calendar-detail > p {
+  color: #575752;
+}
+summary {
+  cursor: pointer;
+  padding: 16px;
+  font-weight: 700;
+}
+@media (max-width: 760px) {
+  .calendar-grid {
+    gap: 4px;
+  }
+  .calendar-day,
+  .calendar-future {
+    min-height: 64px;
+    padding: 8px 2px;
+    border-radius: 10px;
+  }
+  .calendar-grid > strong {
+    font-size: 11px;
+  }
+  .calendar-heading .calendar-nav .secondary {
+    padding: 8px;
+    min-width: 40px;
+  }
+  .visit-list li {
+    font-size: 13px;
+    gap: 8px;
+  }
+  .visit-calendar {
+    padding: 14px;
+  }
+  .visit-form button {
+    width: 100%;
+  }
+}

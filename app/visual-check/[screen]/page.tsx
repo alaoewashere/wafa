@@ -1,3 +1,4 @@
+import { VisitCalendar } from "@/components/visit-calendar";
 import { notFound } from "next/navigation";
 import { headers } from "next/headers";
 import { fixture } from "@/tests/fixtures";
@@ -39,6 +40,26 @@ export default async function Preview({
   switch (screen) {
     case "overview":
       body = <Overview w={w} />;
+      break;
+    case "calendar":
+      body = (
+        <VisitCalendar
+          visits={[
+            {
+              id: "fixture",
+              customer_id: w.customers[0].id,
+              visit_day: "2026-12-03",
+              stamped_event: null,
+              source: "scan",
+            },
+          ]}
+          customers={w.customers}
+          month="2026-12"
+          day="2026-12-03"
+          today="2026-12-03"
+          owner={true}
+        />
+      );
       break;
     case "customers":
       body = <CustomerList w={w} />;

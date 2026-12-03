@@ -63,6 +63,7 @@ test("owner screens render selected language on server", async ({
     for (const screen of [
       "overview",
       "customers",
+      "calendar",
       "details",
       "rewards",
       "qr",

@@ -1,5 +1,42 @@
 export type Locale = "ar" | "en" | "tr";
 export const translations: Record<string, { en: string; tr: string }> = {
+  اليوم: { en: "Today", tr: "Bugün" },
+  "تم تسجيل الزيارة": { en: "Visit recorded", tr: "Ziyaret kaydedildi" },
+  "اكتملت العملية": { en: "Completed", tr: "Tamamlandı" },
+  الزبون: { en: "Customer", tr: "Müşteri" },
+  "اختر الزبون": { en: "Select customer", tr: "Müşteri seçin" },
+  "تسجيل زيارة اليوم": {
+    en: "Record today’s visit",
+    tr: "Bugünün ziyaretini kaydet",
+  },
+  "إضافة زيارة فائتة": { en: "Add a missed visit", tr: "Eksik ziyaret ekle" },
+  "ختم زبائن هذا اليوم": {
+    en: "Stamp customers for this day",
+    tr: "Bu günün müşterilerine damga ekle",
+  },
+  "سيتم تخطي المختومين وفترة الانتظار والمكافآت الجاهزة.": {
+    en: "Already stamped visits, cooldowns and ready rewards will be skipped.",
+    tr: "Damgalanmış ziyaretler, bekleme süresi ve hazır ödüller atlanır.",
+  },
+  "جارٍ التنفيذ…": { en: "Processing…", tr: "İşleniyor…" },
+  "تأكيد الختم": { en: "Confirm stamps", tr: "Damgaları onayla" },
+  "تم الختم": { en: "Stamped", tr: "Damgalandı" },
+  "تم التخطي": { en: "Skipped", tr: "Atlandı" },
+  "زيارات الزبائن": { en: "Customer visits", tr: "Müşteri ziyaretleri" },
+  الشهر: { en: "Month", tr: "Ay" },
+  "الشهر السابق": { en: "Previous month", tr: "Önceki ay" },
+  "الشهر التالي": { en: "Next month", tr: "Sonraki ay" },
+  زيارة: { en: "visits", tr: "ziyaret" },
+  "حسب المنطقة الزمنية للمحل. الزيارة لا تضيف ختماً تلقائياً.": {
+    en: "Dates use the shop’s time zone. Recording a visit does not automatically add a stamp.",
+    tr: "Tarihler işletmenin saat dilimine göredir. Ziyaret kaydı otomatik damga eklemez.",
+  },
+  "بانتظار الختم": { en: "Awaiting stamp", tr: "Damga bekliyor" },
+  "لا توجد زيارات لهذا اليوم": {
+    en: "No visits on this day",
+    tr: "Bu gün ziyaret yok",
+  },
+
   "نظرة عامة": { en: "Overview", tr: "Genel bakış" },
   الزبائن: { en: "Customers", tr: "Müşteriler" },
   المكافآت: { en: "Rewards", tr: "Ödüller" },

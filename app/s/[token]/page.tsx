@@ -1,3 +1,5 @@
+import { VisitForm } from "@/components/visit-calendar";
+import { dayKey } from "@/lib/time";
 import { db } from "@/lib/supabase";
 import { redirect, notFound } from "next/navigation";
 import { LoyaltyControls } from "@/components/forms";
@@ -48,6 +50,11 @@ export default async function Scan({
             ? "المكافأة جاهزة للاستبدال"
             : "كل زيارة تقرّبهم من الهدية."}
         </p>
+        <VisitForm
+          customers={[c]}
+          day={dayKey(new Date(), shop.timezone)}
+          token={token}
+        />
         <LoyaltyControls
           key={c.version}
           customer={c}
