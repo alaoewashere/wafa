@@ -4,6 +4,8 @@ import { z } from "zod";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { cookies } from "next/headers";
+import { after } from "next/server";
+import { notifyWallet } from "@/lib/wallet";
 import { db } from "@/lib/supabase";
 import { verifiedUser, workspace } from "@/lib/workspace";
 import type { ActionState } from "@/lib/types";
@@ -187,7 +189,7 @@ export async function loyalty(
     .safeParse(Object.fromEntries(form));
   if (!p.success) return { error: "طلب غير صالح." };
   const { client } = await verifiedUser();
-  const { error } = await client.rpc("loyalty_action", {
+  const { data, error } = await client.rpc("loyalty_action", {
     c: p.data.customer,
     action: p.data.action,
     request: p.data.request,
@@ -199,6 +201,14 @@ export async function loyalty(
       error:
         messages[error.message] ?? "تعذّرت العملية. حدّث الصفحة وحاول مجدداً.",
     };
+  if (!data?.replayed)
+    after(async () => {
+      try {
+        await notifyWallet(p.data.customer);
+      } catch (notificationError) {
+        console.error("Wallet notification failed", notificationError);
+      }
+    });
   revalidatePath("/dashboard", "layout");
   revalidatePath("/s/[token]", "page");
   revalidatePath("/card/[token]", "page");

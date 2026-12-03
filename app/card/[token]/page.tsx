@@ -1,6 +1,7 @@
 import { db } from "@/lib/supabase";
 import { notFound } from "next/navigation";
 import { LoyaltyCard, QR } from "@/components/dashboard";
+import { walletReady } from "@/lib/wallet";
 export const dynamic = "force-dynamic";
 export default async function Card({
   params,
@@ -25,6 +26,19 @@ export default async function Card({
           </div>
         </LoyaltyCard>
         <p>احفظ رابط البطاقة في المفضلة. لا تشاركه مع الآخرين.</p>
+        {walletReady() && (
+          <a
+            className="wallet-badge"
+            href={`/api/wallet/pass/${token}`}
+            aria-label="إضافة إلى Apple Wallet"
+          >
+            <img
+              src="https://developer.apple.com/assets/elements/badges/add-to-apple-wallet/add-to-apple-wallet.svg"
+              alt="Add to Apple Wallet"
+              referrerPolicy="no-referrer"
+            />
+          </a>
+        )}
         <a className="button secondary full" href={"/card/" + token}>
           تحديث البطاقة
         </a>
