@@ -22,7 +22,6 @@ import QRCode from "qrcode";
 export const navigation = [
   ["", "نظرة عامة", LayoutGrid],
   ["customers", "الزبائن", Users],
-  ["scan", "امسح رمز الزبون", Camera],
   ["rewards", "المكافآت", Gift],
   ["qr", "رمز المحل", QrCode],
   ["reports", "التقارير والسجل", ChartNoAxesCombined],
