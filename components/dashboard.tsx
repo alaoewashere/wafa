@@ -21,7 +21,6 @@ export const navigation = [
   ["qr", "رمز المحل", QrCode],
   ["reports", "التقارير والسجل", ChartNoAxesCombined],
   ["settings", "إعدادات المحل", Scissors],
-  ["brand", "هوية وفا", Star],
 ] as const;
 export function Shell({
   w,

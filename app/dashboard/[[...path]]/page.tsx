@@ -8,7 +8,6 @@ import {
   ShopQR,
   Reports,
   Settings,
-  Brand,
 } from "@/components/dashboard";
 import { notFound } from "next/navigation";
 export default async function Dashboard({
@@ -40,7 +39,6 @@ export default async function Dashboard({
   else if (key === "qr") screen = <ShopQR w={w} />;
   else if (key === "reports") screen = <Reports w={w} />;
   else if (key === "settings") screen = <Settings w={w} />;
-  else if (key === "brand") screen = <Brand />;
   else notFound();
   return (
     <Shell
