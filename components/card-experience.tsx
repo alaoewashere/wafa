@@ -1,8 +1,9 @@
 "use client";
-import { useActionState, useState } from "react";
+import { useActionState, useLayoutEffect, useRef, useState } from "react";
 import { chooseCardLanguage, submitReview, openMaps } from "@/app/actions";
 import { useLanguage } from "./language";
 import { WalletDownload } from "./wallet-download";
+import type { Locale } from "@/lib/translations";
 const chips = [
   ["easy", "سهل الاستخدام"],
   ["helpful", "مفيد"],
@@ -34,10 +35,14 @@ function MapsStep({
           </p>
           <form action={action}>
             <input type="hidden" name="token" value={token} />
-            <button disabled={pending} className="primary full">
+            <button
+              disabled={pending}
+              aria-busy={pending}
+              className="primary full"
+            >
               {t("افتح المحل على Google")}
             </button>
-            <p role="alert">{t(state.error ?? "")}</p>
+            {state.error && <p role="alert">{t(state.error)}</p>}
           </form>
         </>
       )}
@@ -100,17 +105,12 @@ function Review({
             </label>
           ))}
         </div>
-        <label className="review-comment">
-          {t("ملاحظة اختيارية")}
-          <textarea name="comment" maxLength={600} rows={3} />
-        </label>
-        <p className="review-privacy">
-          {t(
-            "يظهر تقييمك وملاحظتك لصاحب المحل وفريق وفا. لا تكتب معلومات خاصة.",
-          )}
-        </p>
-        <p role="alert">{t(state.error ?? "")}</p>
-        <button className="primary full" disabled={!rating || pending}>
+        {state.error && <p role="alert">{t(state.error)}</p>}
+        <button
+          className="primary full"
+          disabled={!rating || pending}
+          aria-busy={pending}
+        >
           {t(pending ? "جارٍ الإرسال…" : "إرسال التقييم")}
         </button>
       </form>
@@ -142,6 +142,29 @@ export function CardExperience({
 }) {
   const { t, lang } = useLanguage();
   const [back, setBack] = useState(false);
+  const [pendingLanguage, setPendingLanguage] = useState<Locale | null>(null);
+  const [frontHeight, setFrontHeight] = useState<number>();
+  const frontFace = useRef<HTMLDivElement>(null);
+
+  useLayoutEffect(() => {
+    if (back || !frontFace.current) return;
+    const face = frontFace.current;
+    const measure = () => {
+      const nextHeight = face.offsetHeight;
+      setFrontHeight((current) =>
+        current === nextHeight ? current : nextHeight,
+      );
+    };
+    measure();
+    if (typeof ResizeObserver === "undefined") {
+      window.addEventListener("resize", measure);
+      return () => window.removeEventListener("resize", measure);
+    }
+    const observer = new ResizeObserver(measure);
+    observer.observe(face);
+    return () => observer.disconnect();
+  }, [back, children]);
+
   if (!chosen)
     return (
       <section className="language-welcome">
@@ -151,15 +174,19 @@ export function CardExperience({
         <form action={chooseCardLanguage}>
           <input type="hidden" name="token" value={token} />
           {[
-            ["tr", "TR — Türkçe"],
-            ["en", "EN — English"],
-            ["ar", "AR — العربية"],
+            ["en", "English"],
+            ["tr", "Türkçe"],
+            ["ar", "العربية"],
           ].map(([code, label]) => (
             <button
               className="secondary full"
               name="language"
               value={code}
               key={code}
+              disabled={pendingLanguage !== null}
+              aria-busy={pendingLanguage === code}
+              data-pending={pendingLanguage === code || undefined}
+              onClick={() => setPendingLanguage(code as Locale)}
             >
               {label}
             </button>
@@ -185,7 +212,12 @@ export function CardExperience({
           <button>{t("حفظ")}</button>
         </noscript>
       </form>
-      <div className="card-flip-face" key={back ? "back" : "front"}>
+      <div
+        className="card-flip-face"
+        key={back ? "back" : "front"}
+        ref={frontFace}
+        style={back && frontHeight ? { height: frontHeight } : undefined}
+      >
         {back ? (
           <section className="review-panel">
             <Review

@@ -5,6 +5,8 @@ import { getI18n } from "@/lib/i18n-server";
 import { redirect, notFound } from "next/navigation";
 import { LoyaltyControls } from "@/components/forms";
 import type { Customer } from "@/lib/types";
+import Link from "next/link";
+import { ArrowLeft, ArrowRight } from "lucide-react";
 export const dynamic = "force-dynamic";
 export default async function Scan({
   params,
@@ -40,6 +42,10 @@ export default async function Scan({
   return (
     <main className="center">
       <section className="auth-card scan">
+        <Link className="button secondary scan-back" href="/dashboard">
+          {lang === "ar" ? <ArrowRight size={18} /> : <ArrowLeft size={18} />}
+          {t("العودة إلى لوحة التحكم")}
+        </Link>
         <img className="setup-logo" src="/brand/wafa-cat-icon.svg" alt="Wafa" />
         <h1>{c.name}</h1>
         <p>{lang === "ar" ? shop.name_ar : shop.name_en}</p>

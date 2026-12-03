@@ -253,7 +253,7 @@ export function AuthForm({
         {verificationError && (
           <p role="alert">{t("تعذّر التحقق من الرابط. اطلب رسالة جديدة.")}</p>
         )}
-        <button className="primary full" disabled={pending}>
+        <button className="primary full" disabled={pending} aria-busy={pending}>
           {pending
             ? "…"
             : kind === "login"
@@ -403,7 +403,7 @@ export function SettingsForm({
         />
         <p>{t("الافتراضي ٤٨ ساعة. يمكن تجاوز الانتظار مع تسجيل السبب.")}</p>
         <Feedback state={state} />
-        <button className="primary" disabled={pending}>
+        <button className="primary" disabled={pending} aria-busy={pending}>
           {t("احفظ التعديلات")}
         </button>
       </fieldset>
@@ -450,7 +450,7 @@ export function JoinForm({
         بطاقتك.
       </p>
       <Feedback state={state} />
-      <button className="primary full" disabled={pending}>
+      <button className="primary full" disabled={pending} aria-busy={pending}>
         {pending ? t("جارٍ إنشاء البطاقة…") : t("احصل على بطاقتك")}
       </button>
     </form>
@@ -474,7 +474,9 @@ export function AddCustomer() {
           <input name="phone" type="tel" maxLength={32} />
         </label>
         <Feedback state={state} />
-        <button disabled={pending}>{t("إضافة الزبون")}</button>
+        <button disabled={pending} aria-busy={pending}>
+          {t("إضافة الزبون")}
+        </button>
       </form>
     </Modal>
   );
@@ -612,6 +614,7 @@ function Mutation({
       <button
         className={kind === "undo" ? "secondary" : "dark"}
         disabled={disabled || pending || !!state.message}
+        aria-busy={pending}
       >
         {pending ? t("جارٍ الحفظ…") : label}
       </button>

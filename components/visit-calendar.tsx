@@ -45,7 +45,7 @@ export function VisitForm({
           ))}
         </select>
       )}
-      <button className="secondary" disabled={pending}>
+      <button className="secondary" disabled={pending} aria-busy={pending}>
         {t(token ? "تسجيل زيارة اليوم" : "إضافة زيارة فائتة")}
       </button>
       <p role="status">{t(state.error ?? state.message ?? "")}</p>
@@ -69,7 +69,7 @@ function Bulk({ day }: { day: string }) {
         <form action={action}>
           <input type="hidden" name="day" value={day} />
           <p>{t("سيتم تخطي المختومين وفترة الانتظار والمكافآت الجاهزة.")}</p>
-          <button className="primary" disabled={pending}>
+          <button className="primary" disabled={pending} aria-busy={pending}>
             {t(pending ? "جارٍ التنفيذ…" : "تأكيد الختم")}
           </button>{" "}
           <button

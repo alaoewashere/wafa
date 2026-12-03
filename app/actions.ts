@@ -313,7 +313,7 @@ export async function submitReview(
     .object({
       token: z.string().regex(/^[a-f0-9]{64}$/),
       rating: z.coerce.number().int().min(1).max(5),
-      comment: z.string().trim().max(600),
+      comment: z.string().trim().max(600).default(""),
       locale: z.enum(["ar", "en", "tr"]),
       tags: z
         .array(z.enum(["easy", "helpful", "fast", "confusing", "problem"]))

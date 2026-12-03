@@ -70,6 +70,10 @@ export const translations: Record<string, { en: string; tr: string }> = {
     tr: "Deneyiminizi değerlendirin",
   },
   "العودة إلى بطاقتي": { en: "Back to my card", tr: "Kartıma dön" },
+  "العودة إلى لوحة التحكم": {
+    en: "Back to dashboard",
+    tr: "Panele dön",
+  },
   تخطي: { en: "Skip", tr: "Atla" },
   "جارٍ الإرسال…": { en: "Sending…", tr: "Gönderiliyor…" },
   "إرسال التقييم": { en: "Submit review", tr: "Değerlendirmeyi gönder" },
