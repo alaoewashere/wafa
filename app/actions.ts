@@ -8,18 +8,12 @@ import { db } from "@/lib/supabase";
 import { verifiedUser, workspace } from "@/lib/workspace";
 import type { ActionState } from "@/lib/types";
 const name = z.string().trim().min(1).max(100);
+const timeZone = z.enum(["Europe/Istanbul", "Asia/Riyadh", "UTC"]);
 const fields = z.object({
   en: name,
   ar: name,
   branch: name,
-  zone: z.string().refine((v) => {
-    try {
-      new Intl.DateTimeFormat("en", { timeZone: v });
-      return v.includes("/");
-    } catch {
-      return false;
-    }
-  }),
+  zone: timeZone,
 });
 const safeNext = (v: FormDataEntryValue | null) =>
   typeof v === "string" && /^\/s\/[a-f0-9]{64}$/.test(v) ? v : "/dashboard";

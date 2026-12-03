@@ -42,6 +42,7 @@ const copy = {
     create: "Create workspace",
   },
 };
+const TIME_ZONES = ["Europe/Istanbul", "Asia/Riyadh", "UTC"] as const;
 export function Feedback({ state }: { state: ActionState }) {
   return (
     <>
@@ -300,13 +301,13 @@ function WorkspaceFields({
         <option value="" disabled>
           {t.en === copy.ar.en ? "اختر المنطقة الزمنية" : "Choose a time zone"}
         </option>
-        {Intl.supportedValuesOf("timeZone").map((z) => (
+        {TIME_ZONES.map((z) => (
           <option key={z} value={z}>
             {z}
           </option>
         ))}
       </FieldSelect>
-      <small className="field-hint">Europe/Istanbul · Asia/Baghdad</small>
+      <small className="field-hint">Europe/Istanbul · Asia/Riyadh · UTC</small>
     </>
   );
 }
