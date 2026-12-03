@@ -104,6 +104,45 @@ function FieldInput({
   );
 }
 
+type FieldSelectProps = Omit<
+  React.SelectHTMLAttributes<HTMLSelectElement>,
+  "onInvalid" | "onChange"
+> & {
+  label: string;
+  requiredMessage?: string;
+  children: React.ReactNode;
+};
+
+function FieldSelect({
+  label,
+  requiredMessage = "هذا الحقل مطلوب",
+  children,
+  ...props
+}: FieldSelectProps) {
+  const [error, setError] = useState("");
+  return (
+    <label className={error ? "form-field has-error" : "form-field"}>
+      <span>{label}</span>
+      <select
+        {...props}
+        aria-invalid={error ? true : undefined}
+        onInvalid={(event) => {
+          event.preventDefault();
+          setError(requiredMessage);
+        }}
+        onChange={() => setError("")}
+      >
+        {children}
+      </select>
+      {error && (
+        <small className="field-error" role="alert">
+          {error}
+        </small>
+      )}
+    </label>
+  );
+}
+
 export function AuthForm({
   kind,
   next = "",
@@ -248,22 +287,25 @@ function WorkspaceFields({
           t.en === copy.ar.en ? "اكتب اسم الفرع" : "Enter the branch name"
         }
       />
-      <FieldInput
+      <FieldSelect
         label={t.zone}
         name="zone"
         dir="ltr"
-        list="zones"
         defaultValue={shop?.timezone ?? "Europe/Istanbul"}
         required
         requiredMessage={
           t.en === copy.ar.en ? "اختر المنطقة الزمنية" : "Choose a time zone"
         }
-      />
-      <datalist id="zones">
+      >
+        <option value="" disabled>
+          {t.en === copy.ar.en ? "اختر المنطقة الزمنية" : "Choose a time zone"}
+        </option>
         {Intl.supportedValuesOf("timeZone").map((z) => (
-          <option key={z} value={z} />
+          <option key={z} value={z}>
+            {z}
+          </option>
         ))}
-      </datalist>
+      </FieldSelect>
       <small className="field-hint">Europe/Istanbul · Asia/Baghdad</small>
     </>
   );
