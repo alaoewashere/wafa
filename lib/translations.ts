@@ -1,5 +1,6 @@
 export type Locale = "ar" | "en" | "tr";
 export const translations: Record<string, { en: string; tr: string }> = {
+  "جارٍ التحميل…": { en: "Loading…", tr: "Yükleniyor…" },
   "أدخل رابط Google Maps صالحاً يبدأ بـ https://": {
     en: "Enter a valid HTTPS Google Maps link.",
     tr: "Geçerli bir HTTPS Google Maps bağlantısı girin.",
