@@ -40,17 +40,39 @@ export function LanguageSelect({
 }) {
   const { lang, setLanguage } = useLanguage();
   const compact = className === "language";
+  if (compact) {
+    const nextLanguage: Record<Locale, Locale> = {
+      en: "tr",
+      tr: "ar",
+      ar: "en",
+    };
+    const changeLanguageLabel =
+      lang === "ar" ? "تغيير اللغة" : lang === "tr" ? "Dili değiştir" : "Change language";
+
+    return (
+      <button
+        type="button"
+        className={className}
+        aria-label={changeLanguageLabel}
+        title={changeLanguageLabel}
+        data-language={lang}
+        onClick={() => setLanguage(nextLanguage[lang])}
+      >
+        {lang === "ar" ? "العربية" : lang.toUpperCase()}
+      </button>
+    );
+  }
+
   return (
     <select
       className={className}
       aria-label="Language / Dil / اللغة"
-      data-language={compact ? lang : undefined}
       value={lang}
       onChange={(e) => setLanguage(e.target.value as Locale)}
     >
-      <option value="ar">{compact ? "العربية" : "AR — العربية"}</option>
-      <option value="en">{compact ? "EN" : "EN — English"}</option>
-      <option value="tr">{compact ? "TR" : "TR — Türkçe"}</option>
+      <option value="ar">AR — العربية</option>
+      <option value="en">EN — English</option>
+      <option value="tr">TR — Türkçe</option>
     </select>
   );
 }
