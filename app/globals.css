@@ -1432,6 +1432,7 @@ nav a.active {
 }
 .language {
   left: 26px;
+  right: auto;
   top: 24px;
   border-color: var(--border);
   min-width: 44px;
@@ -1441,7 +1442,8 @@ nav a.active {
   padding-bottom: 36px;
 }
 .setup-logo {
-  margin: 4px 0 16px;
+  display: block;
+  margin: 4px 0 16px auto;
 }
 @media (max-width: 760px) {
   .center {
