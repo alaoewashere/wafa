@@ -117,6 +117,12 @@ export default async function Preview({
                 comment: "Synthetic review",
                 created_at: "2026-12-03T12:00:00Z",
               },
+              {
+                rating: 4,
+                tags: ["helpful", "fast"],
+                comment: "Rewards are clear and easy to follow.",
+                created_at: "2026-12-02T12:00:00Z",
+              },
             ],
           }}
         />

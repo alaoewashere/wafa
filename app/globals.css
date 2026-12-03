@@ -1877,8 +1877,13 @@ summary {
   font-size: 32px;
 }
 .review-entry {
-  display: grid;
-  gap: 12px;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-start;
+  aspect-ratio: 1.56 / 1;
+  min-width: 0;
+  overflow: hidden;
+  gap: 8px;
   margin-top: 14px;
   padding: 16px 18px;
   border: 1px solid var(--wafa-warm-gray);
@@ -1891,6 +1896,14 @@ summary {
   margin-top: 22px;
   padding-bottom: 10px;
   border-bottom: 1px solid var(--border);
+}
+.review-list {
+  display: grid;
+  width: fit-content;
+  max-width: 100%;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 320px));
+  gap: 14px;
+  align-items: stretch;
 }
 .review-entry-header {
   display: flex;
@@ -1933,6 +1946,10 @@ summary {
   font-size: 12px;
 }
 .review-quote {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
   margin: 0;
   padding: 9px 13px;
   border-inline-start: 3px solid var(--wafa-medium-gray);

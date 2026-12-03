@@ -48,29 +48,39 @@ export async function ReviewAnalytics({ data }: { data: ReviewMetrics }) {
       </p>
       <h3>{t("آخر آراء الزبائن عن وفا")}</h3>
       {data.recent.length ? (
-        data.recent.map((r, i) => (
-          <article className="review-entry" key={r.created_at + i}>
-            <div className="review-entry-header">
-              <strong className="review-rating" dir="ltr">
-                <Star size={15} fill="currentColor" aria-hidden="true" />
-                {r.rating} / 5
-              </strong>
-              <time dateTime={r.created_at}>
-                {new Date(r.created_at).toLocaleDateString(
-                  lang === "tr" ? "tr-TR" : lang === "en" ? "en-GB" : "ar",
-                )}
-              </time>
-            </div>
-            {r.tags.length > 0 && (
-              <div className="review-tags">
-                {r.tags.map((tag) => (
-                  <span key={tag}>{t(tags[tag] ?? tag)}</span>
-                ))}
+        <div className="review-list">
+          {data.recent.map((r, i) => (
+            <article className="review-entry" key={r.created_at + i}>
+              <div className="review-entry-header">
+                <strong className="review-rating" dir="ltr">
+                  <Star size={15} fill="currentColor" aria-hidden="true" />
+                  {r.rating} / 5
+                </strong>
+                <time dateTime={r.created_at}>
+                  {new Date(r.created_at).toLocaleDateString(
+                    lang === "tr"
+                      ? "tr-TR"
+                      : lang === "en"
+                        ? "en-GB"
+                        : "ar",
+                  )}
+                </time>
               </div>
-            )}
-            {r.comment && <p className="review-quote">{r.comment}</p>}
-          </article>
-        ))
+              {r.tags.length > 0 && (
+                <div className="review-tags">
+                  {r.tags.map((tag) => (
+                    <span key={tag}>{t(tags[tag] ?? tag)}</span>
+                  ))}
+                </div>
+              )}
+              {r.comment && (
+                <p className="review-quote" title={r.comment}>
+                  {r.comment}
+                </p>
+              )}
+            </article>
+          ))}
+        </div>
       ) : (
         <p>{t("لا توجد تقييمات بعد")}</p>
       )}
