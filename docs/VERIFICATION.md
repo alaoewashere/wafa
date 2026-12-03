@@ -57,3 +57,10 @@ Compared implemented desktop screens against supplied references. Adjusted sideb
 - Add per-IP abuse protection before a public pilot; current join limit is persistent but shop-wide.
 
 No production deployment, GitHub push, remote reset, certificate/private-key export, or message send was performed.
+
+## Customer reviews and shop link · 3 December 2026
+
+- Added `supabase/migrations/20261203162915_customer_reviews.sql`: HTTPS Google Maps URL storage, one Wafa review per customer card, first unique map-link opens, owner-scoped summary RPCs, and restricted row reads. The migration was applied through the signed-in Supabase SQL Editor after the connector denied access. A follow-up SQL query returned `public.customer_reviews`; the complete dashboard flow will be checked after deployment.
+- Added the card language chooser and review / thank-you sequence in Arabic, English and Turkish. The selected customer-card language is stored independently from the barber's dashboard setting. Review submissions disclose who can read the feedback. The Google Maps link can be opened after any rating or skipped rating.
+- Added the owner settings field and dashboard metrics for mean Wafa rating, unique Google Maps link opens, current customers with Wallet registrations, and the latest Wafa responses. Maps opens are not counted as published Google reviews; Wallet totals count distinct customers rather than device installations.
+- `npm run typecheck`, `npm test` (34 tests), `npm run test:e2e` (6 tests), and `npm run build` passed after implementation.

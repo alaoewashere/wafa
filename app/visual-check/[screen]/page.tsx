@@ -1,3 +1,5 @@
+import { CardExperience } from "@/components/card-experience";
+import { LoyaltyCard } from "@/components/dashboard";
 import { VisitCalendar } from "@/components/visit-calendar";
 import { notFound } from "next/navigation";
 import { headers } from "next/headers";
@@ -39,8 +41,52 @@ export default async function Preview({
   let body: React.ReactNode;
   switch (screen) {
     case "overview":
-      body = <Overview w={w} />;
+      body = (
+        <Overview
+          w={w}
+          metrics={{
+            rating: 4.5,
+            reviews: 2,
+            maps: 3,
+            wallet: 4,
+            recent: [
+              {
+                rating: 5,
+                tags: ["easy"],
+                comment: "Synthetic review",
+                created_at: "2026-12-03T12:00:00Z",
+              },
+            ],
+          }}
+        />
+      );
       break;
+    case "customer-card":
+    case "card-language":
+    case "card-thanks":
+      return (
+        <main className="center">
+          <section className="public-card">
+            <p className="fixture-label">
+              Synthetic preview — no real customer
+            </p>
+            <CardExperience
+              token={"a".repeat(64)}
+              chosen={screen !== "card-language"}
+              reviewed={screen === "card-thanks"}
+              maps={true}
+              shop="Synthetic Barber"
+              wallet={true}
+            >
+              <LoyaltyCard
+                name="Test customer"
+                shop="Synthetic Barber"
+                stamps={2}
+              />
+            </CardExperience>
+          </section>
+        </main>
+      );
     case "calendar":
       body = (
         <VisitCalendar

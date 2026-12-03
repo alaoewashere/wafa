@@ -1,5 +1,107 @@
 export type Locale = "ar" | "en" | "tr";
 export const translations: Record<string, { en: string; tr: string }> = {
+  "أدخل رابط Google Maps صالحاً يبدأ بـ https://": {
+    en: "Enter a valid HTTPS Google Maps link.",
+    tr: "Geçerli bir HTTPS Google Maps bağlantısı girin.",
+  },
+  "تحديث البطاقة": { en: "Refresh card", tr: "Kartı yenile" },
+  "احفظ رابط البطاقة في المفضلة. لا تشاركه مع الآخرين.": {
+    en: "Bookmark your card link. Do not share it with others.",
+    tr: "Kart bağlantınızı kaydedin. Başkalarıyla paylaşmayın.",
+  },
+  "خلّي الحلاق يمسح رمزك ليضيف الختم.": {
+    en: "Let your barber scan your code to add a stamp.",
+    tr: "Damga eklemek için berberiniz kodunuzu tarasın.",
+  },
+  "لا توجد تقييمات بعد": {
+    en: "No reviews yet",
+    tr: "Henüz değerlendirme yok",
+  },
+  "آخر آراء الزبائن عن وفا": {
+    en: "Recent feedback about Wafa",
+    tr: "Wafa hakkında son görüşler",
+  },
+  "إجمالي التقييمات وفتحات الرابط الفريدة. Wallet: بطاقات مسجّلة حالياً. فتح Google لا يؤكد كتابة تقييم.":
+    {
+      en: "All-time reviews and unique link opens. Wallet counts currently registered cards. Opening Google does not confirm a review.",
+      tr: "Tüm değerlendirmeler ve benzersiz bağlantı açılışları. Wallet şu anda kayıtlı kartları sayar. Google’ı açmak yorum yapıldığını doğrulamaz.",
+    },
+  "زبائن لديهم Apple Wallet": {
+    en: "Customers with Apple Wallet",
+    tr: "Apple Wallet kullanan müşteriler",
+  },
+  "زبائن فتحوا Google Maps": {
+    en: "Customers who opened Google Maps",
+    tr: "Google Maps’i açan müşteriler",
+  },
+  تقييم: { en: "reviews", tr: "değerlendirme" },
+  "متوسط تقييم وفا": { en: "Average Wafa rating", tr: "Ortalama Wafa puanı" },
+  "التقييمات والتفاعل": {
+    en: "Reviews and engagement",
+    tr: "Değerlendirmeler ve etkileşim",
+  },
+  "تعذّر فتح رابط المحل. حاول مجدداً.": {
+    en: "Could not open the shop link. Please try again.",
+    tr: "İşletme bağlantısı açılamadı. Tekrar deneyin.",
+  },
+  "تعذّر إرسال التقييم. حاول مجدداً.": {
+    en: "Could not send your review. Please try again.",
+    tr: "Değerlendirme gönderilemedi. Tekrar deneyin.",
+  },
+  "تحقق من التقييم وحاول مجدداً.": {
+    en: "Check your rating and try again.",
+    tr: "Puanınızı kontrol edip tekrar deneyin.",
+  },
+  "افتح المحل على Google": {
+    en: "Open shop on Google",
+    tr: "İşletmeyi Google’da aç",
+  },
+  "تحب تقيّم تجربتك في": {
+    en: "Would you like to review",
+    tr: "Deneyiminizi değerlendirmek ister misiniz:",
+  },
+  "شكراً على رأيك!": {
+    en: "Thank you for your feedback!",
+    tr: "Görüşünüz için teşekkürler!",
+  },
+  "قيّم تجربتك": {
+    en: "Rate your experience",
+    tr: "Deneyiminizi değerlendirin",
+  },
+  "العودة إلى بطاقتي": { en: "Back to my card", tr: "Kartıma dön" },
+  تخطي: { en: "Skip", tr: "Atla" },
+  "جارٍ الإرسال…": { en: "Sending…", tr: "Gönderiliyor…" },
+  "إرسال التقييم": { en: "Submit review", tr: "Değerlendirmeyi gönder" },
+  "يظهر تقييمك وملاحظتك لصاحب المحل وفريق وفا. لا تكتب معلومات خاصة.": {
+    en: "Your rating and comment are visible to the shop and Wafa team. Please leave out private information.",
+    tr: "Puanınız ve yorumunuz işletme ve Wafa ekibi tarafından görülebilir. Özel bilgi yazmayın.",
+  },
+  "ملاحظة اختيارية": { en: "Optional comment", tr: "İsteğe bağlı yorum" },
+  "واجهت مشكلة": { en: "I had a problem", tr: "Sorun yaşadım" },
+  "يحتاج توضيح": { en: "Needs clarification", tr: "Açıklama gerekiyor" },
+  سريع: { en: "Fast", tr: "Hızlı" },
+  مفيد: { en: "Helpful", tr: "Faydalı" },
+  "سهل الاستخدام": { en: "Easy to use", tr: "Kullanımı kolay" },
+  "تقييمك من خمس نجوم": {
+    en: "Your rating out of five stars",
+    tr: "Beş yıldız üzerinden puanınız",
+  },
+  "رأيك يساعدنا نخلي وفا أحلى.": {
+    en: "Your feedback helps us improve Wafa.",
+    tr: "Görüşleriniz Wafa’yı geliştirmemize yardımcı olur.",
+  },
+  "شلون كانت تجربتك مع وفا؟": {
+    en: "How was your experience with Wafa?",
+    tr: "Wafa deneyiminiz nasıldı?",
+  },
+  "الصق رابط المحل أو رابط تقييم Google. سيُفتح للزبون بعد تقييم وفا.": {
+    en: "Paste the shop’s Google Maps or Google review link. Customers can open it after reviewing Wafa.",
+    tr: "İşletmenin Google Maps veya Google yorum bağlantısını yapıştırın. Wafa değerlendirmesinden sonra açılır.",
+  },
+  "رابط المحل على Google Maps": {
+    en: "Shop Google Maps URL",
+    tr: "İşletmenin Google Maps bağlantısı",
+  },
   اليوم: { en: "Today", tr: "Bugün" },
   "تم تسجيل الزيارة": { en: "Visit recorded", tr: "Ziyaret kaydedildi" },
   "اكتملت العملية": { en: "Completed", tr: "Tamamlandı" },

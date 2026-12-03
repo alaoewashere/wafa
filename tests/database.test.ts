@@ -57,6 +57,15 @@ beforeAll(async () => {
       "utf8",
     ),
   );
+  await db.exec(
+    "create table public.wallet_registrations(customer_id uuid not null,device_id text not null,primary key(customer_id,device_id));",
+  );
+  await db.exec(
+    readFileSync(
+      "supabase/migrations/20261203162915_customer_reviews.sql",
+      "utf8",
+    ),
+  );
   a = String(
     (
       await as(
@@ -567,5 +576,112 @@ describe("daily stamping limits", () => {
         ])
       )[0].stamps,
     ).toBe(1);
+  });
+});
+
+describe("customer reviews and engagement", () => {
+  it("owner saves a Google destination atomically; wrong tenants and unsafe URLs are rejected", async () => {
+    const args = [
+      a,
+      "Atlas",
+      "أطلس",
+      "الأول",
+      "Europe/Istanbul",
+      2880,
+      "https://maps.app.goo.gl/Example",
+    ];
+    await as(
+      alice,
+      "select public.save_review_settings($1,$2,$3,$4,$5,$6,$7)",
+      args,
+    );
+    await expect(
+      as(bob, "select public.save_review_settings($1,$2,$3,$4,$5,$6,$7)", args),
+    ).rejects.toThrow("unauthorized");
+    await expect(
+      as(alice, "select public.save_review_settings($1,$2,$3,$4,$5,$6,$7)", [
+        ...args.slice(0, 6),
+        "https://evil.example/maps",
+      ]),
+    ).rejects.toThrow("invalid_maps_url");
+    const ctx = (
+      await as(null, "select public.customer_review_context($1) c", [card])
+    )[0].c as Record<string, unknown>;
+    expect(ctx.google_maps_url).toBe(args[6]);
+    expect(ctx.shop_name_en).toBe("Atlas");
+    expect(ctx).not.toHaveProperty("customer_id");
+    expect(
+      (
+        await as(null, "select public.customer_review_context($1) c", [stamp])
+      )[0].c,
+    ).toBe(null);
+  });
+  it("one bounded review per card, with no anonymous listing or cross-tenant reads", async () => {
+    await as(null, "select public.submit_customer_review($1,1,$2,$3,'en')", [
+      card,
+      ["problem"],
+      "Synthetic feedback",
+    ]);
+    await as(null, "select public.submit_customer_review($1,5,$2,$3,'en')", [
+      card,
+      ["easy"],
+      "Replay",
+    ]);
+    await expect(
+      as(null, "select public.submit_customer_review($1,5,$2,$3,'en')", [
+        stamp,
+        [],
+        "",
+      ]),
+    ).rejects.toThrow("invalid_card");
+    await expect(
+      as(null, "select public.submit_customer_review($1,6,$2,$3,'en')", [
+        card,
+        [],
+        "",
+      ]),
+    ).rejects.toThrow("invalid_review");
+    await expect(
+      as(null, "select * from public.customer_reviews"),
+    ).rejects.toThrow("permission denied");
+    expect(
+      await as(bob, "select * from public.customer_reviews where shop_id=$1", [
+        a,
+      ]),
+    ).toEqual([]);
+    const rows = await as(
+      alice,
+      "select rating,comment from public.customer_reviews where shop_id=$1",
+      [a],
+    );
+    expect(rows).toEqual([{ rating: 1, comment: "Synthetic feedback" }]);
+  });
+  it("Google opens work for low ratings and count once; Wallet counts cards not devices", async () => {
+    for (let i = 0; i < 2; i++)
+      expect(
+        (await as(null, "select public.open_customer_maps($1) url", [card]))[0]
+          .url,
+      ).toBe("https://maps.app.goo.gl/Example");
+    await expect(
+      as(null, "select public.open_customer_maps($1)", [stamp]),
+    ).rejects.toThrow("invalid_card");
+    await db.exec("reset role");
+    await query(
+      "insert into public.wallet_registrations values($1,'device-a'),($1,'device-b'),($2,'device-c')",
+      [ca, cb],
+    );
+    const metrics = (
+      await as(alice, "select public.review_analytics($1) m", [a])
+    )[0].m as Record<string, unknown>;
+    expect(metrics.rating).toBe(1);
+    expect(metrics.reviews).toBe(1);
+    expect(metrics.maps).toBe(1);
+    expect(metrics.wallet).toBe(1);
+    await expect(
+      as(bob, "select public.review_analytics($1)", [a]),
+    ).rejects.toThrow("unauthorized");
+    await expect(
+      as(null, "select public.review_analytics($1)", [a]),
+    ).rejects.toThrow("permission denied");
   });
 });

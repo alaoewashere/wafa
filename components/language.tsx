@@ -1,5 +1,5 @@
 "use client";
-import { createContext, useContext, useState } from "react";
+import { createContext, useContext, useEffect, useState } from "react";
 import { translate, type Locale } from "@/lib/translations";
 import { useRouter } from "next/navigation";
 const Context = createContext<{
@@ -15,6 +15,7 @@ export function LanguageProvider({
 }) {
   const [lang, setLang] = useState(initial);
   const router = useRouter();
+  useEffect(() => setLang(initial), [initial]);
   function setLanguage(value: Locale) {
     setLang(value);
     document.cookie = `wafa-language=${value}; Path=/; Max-Age=31536000; SameSite=Lax`;

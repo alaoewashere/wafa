@@ -377,6 +377,22 @@ export function SettingsForm({
     <form action={action}>
       <fieldset disabled={!owner}>
         <WorkspaceFields t={copy[locale]} shop={shop} branch={branch} />
+        <label>
+          {t("رابط المحل على Google Maps")}
+          <input
+            type="url"
+            name="maps"
+            dir="ltr"
+            maxLength={2048}
+            placeholder="https://maps.app.goo.gl/…"
+            defaultValue={shop.google_maps_url ?? ""}
+          />
+        </label>
+        <p>
+          {t(
+            "الصق رابط المحل أو رابط تقييم Google. سيُفتح للزبون بعد تقييم وفا.",
+          )}
+        </p>
         <FieldInput
           label={t("المدة بين الأختام (ساعة)")}
           type="number"

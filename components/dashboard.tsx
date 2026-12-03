@@ -1,3 +1,4 @@
+import { ReviewAnalytics, type ReviewMetrics } from "./review-analytics";
 import { getI18n } from "@/lib/i18n-server";
 import { LanguageSelect } from "./language";
 import Link from "next/link";
@@ -235,7 +236,13 @@ export async function Activity({
     <Empty />
   );
 }
-export async function Overview({ w }: { w: Workspace }) {
+export async function Overview({
+  w,
+  metrics,
+}: {
+  w: Workspace;
+  metrics?: ReviewMetrics;
+}) {
   const { t, lang } = await getI18n();
   const today = dayKey(new Date(), w.shop.timezone);
   const stats = [
@@ -338,6 +345,7 @@ export async function Overview({ w }: { w: Workspace }) {
           )}
         </section>
       </div>
+      {metrics && <ReviewAnalytics data={metrics} />}
     </>
   );
 }

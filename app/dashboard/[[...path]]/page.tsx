@@ -35,8 +35,13 @@ export default async function Dashboard({
     .from("shops")
     .select("id,name_ar,name_en");
   let screen: React.ReactNode;
-  if (!key) screen = <Overview w={w} />;
-  else if (key === "customers") {
+  if (!key) {
+    const { data: metrics, error } = await client.rpc("review_analytics", {
+      s: w.shop.id,
+    });
+    if (error) throw Error("Review analytics unavailable");
+    screen = <Overview w={w} metrics={metrics} />;
+  } else if (key === "customers") {
     const today = dayKey(new Date(), w.shop.timezone);
     const requested = search.month ?? today.slice(0, 7);
     const month =

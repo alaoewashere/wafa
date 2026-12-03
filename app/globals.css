@@ -1650,3 +1650,238 @@ summary {
     width: 100%;
   }
 }
+.card-language {
+  display: flex;
+  justify-content: flex-end;
+  margin-bottom: 12px;
+}
+.card-language select {
+  width: 88px;
+  min-height: 44px;
+  direction: ltr;
+  padding: 8px 38px 8px 12px;
+}
+.language-welcome {
+  background: white;
+  border: 1px solid #e2e1de;
+  border-radius: 24px;
+  padding: 32px;
+  text-align: center;
+  max-width: 440px;
+  margin: auto;
+}
+.language-welcome img {
+  width: 170px;
+  margin: 0 auto 30px;
+}
+.language-welcome h1 {
+  font-size: 26px;
+}
+.language-welcome button {
+  margin-top: 12px;
+}
+.review-panel {
+  padding: 28px;
+  border-radius: 24px;
+  background: white;
+  border: 1px solid #e2e1de;
+  text-align: center;
+}
+.review-cat {
+  width: 180px;
+  height: 130px;
+  object-fit: contain;
+  margin: 10px auto 24px;
+  animation: cat-sway 3s ease-in-out infinite;
+}
+.review-cat.celebrate {
+  animation: cat-thanks 0.75s ease-in-out 2;
+}
+.review-panel h2 {
+  font-size: clamp(24px, 5vw, 34px);
+}
+.review-stars {
+  border: 0;
+  padding: 0;
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+  direction: ltr;
+  margin: 24px 0;
+}
+.review-stars label {
+  position: relative;
+  cursor: pointer;
+  margin: 0;
+}
+.review-stars input,
+.review-chips input {
+  position: absolute;
+  opacity: 0;
+  width: 1px;
+  height: 1px;
+}
+.review-stars span[aria-hidden] {
+  font-size: 46px;
+  color: #dad9d4;
+  line-height: 1.2;
+}
+.review-stars .chosen span[aria-hidden] {
+  color: #e63d3a;
+}
+.review-stars label:focus-within,
+.review-chips label:focus-within {
+  outline: 2px solid #a82626;
+  outline-offset: 4px;
+  border-radius: 10px;
+}
+.review-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  justify-content: center;
+  margin: 20px 0;
+}
+.review-chips label {
+  position: relative;
+  cursor: pointer;
+  margin: 0;
+}
+.review-chips span {
+  display: block;
+  border: 1px solid #dad9d4;
+  border-radius: 40px;
+  padding: 10px 16px;
+  min-height: 44px;
+}
+.review-chips input:checked + span {
+  background: #fce7e5;
+  border-color: #e63d3a;
+}
+.review-comment {
+  text-align: start;
+}
+.review-comment textarea {
+  width: 100%;
+  resize: vertical;
+  border: 1px solid #dad9d4;
+  border-radius: 14px;
+  padding: 12px;
+  background: #f2f2f2;
+  color: #131313;
+  font: inherit;
+}
+.review-privacy,
+.review-note {
+  font-size: 13px;
+  color: #55544f;
+}
+.review-skip {
+  background: transparent;
+  border: 0;
+  min-height: 44px;
+  margin: 10px;
+}
+.review-toggle {
+  margin-top: 20px;
+}
+.card-flip-face {
+  animation: card-turn 0.35s ease-out;
+  transform-origin: center;
+}
+.review-metrics {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+  margin: 24px 0;
+}
+.review-metrics > div {
+  border: 1px solid #e2e1de;
+  border-radius: 20px;
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.review-metrics strong {
+  font-size: 32px;
+}
+.review-entry {
+  padding: 16px 0;
+  border-top: 1px solid #e2e1de;
+  overflow-wrap: anywhere;
+}
+.review-entry > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+}
+.review-entry time {
+  font-size: 13px;
+  color: #55544f;
+}
+.review-analytics {
+  margin-top: 24px;
+}
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+@keyframes cat-sway {
+  0%,
+  100% {
+    transform: translateY(0) rotate(-3deg);
+  }
+  50% {
+    transform: translateY(-7px) rotate(3deg);
+  }
+}
+@keyframes cat-thanks {
+  0%,
+  100% {
+    transform: translateY(0) scale(1);
+  }
+  45% {
+    transform: translateY(-16px) scale(1.04);
+  }
+}
+@keyframes card-turn {
+  from {
+    transform: perspective(1200px) rotateY(70deg);
+    opacity: 0.3;
+  }
+  to {
+    transform: perspective(1200px) rotateY(0);
+    opacity: 1;
+  }
+}
+@media (max-width: 600px) {
+  .review-metrics {
+    grid-template-columns: 1fr;
+  }
+  .review-panel {
+    padding: 22px 16px;
+  }
+  .review-stars span[aria-hidden] {
+    font-size: 40px;
+  }
+  .review-chips span {
+    padding: 10px 12px;
+  }
+  .language-welcome {
+    padding: 24px 18px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .review-cat,
+  .card-flip-face {
+    animation: none;
+  }
+}

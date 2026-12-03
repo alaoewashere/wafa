@@ -5,6 +5,7 @@ export type Shop = {
   slug: string;
   timezone: string;
   cooldown_minutes: number;
+  google_maps_url?: string | null;
 };
 export type Branch = { id: string; shop_id: string; name: string };
 export type Customer = {

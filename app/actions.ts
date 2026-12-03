@@ -1,4 +1,5 @@
 "use server";
+import { validGoogleMapsUrl } from "@/lib/google-maps";
 import { randomBytes } from "node:crypto";
 import { z } from "zod";
 import { redirect } from "next/navigation";
@@ -102,13 +103,18 @@ export async function settings(
   _: ActionState,
   form: FormData,
 ): Promise<ActionState> {
+  if (!validGoogleMapsUrl(String(form.get("maps") ?? "").trim()))
+    return { error: "أدخل رابط Google Maps صالحاً يبدأ بـ https://" };
   const parsed = fields
-    .extend({ cooldown: z.coerce.number().int().min(0).max(8760) })
+    .extend({
+      cooldown: z.coerce.number().int().min(0).max(8760),
+      maps: z.string().trim().max(2048).refine(validGoogleMapsUrl),
+    })
     .safeParse(Object.fromEntries(form));
   if (!parsed.success) return { error: "تحقق من الحقول والمنطقة الزمنية." };
   const w = await workspace();
   const client = await db();
-  const { error } = await client.rpc("save_settings", {
+  const { error } = await client.rpc("save_review_settings", {
     s: w.shop.id,
     ...parsed.data,
     cooldown: parsed.data.cooldown * 60,
@@ -280,4 +286,61 @@ export async function stampVisitDay(
     stamped: data.stamped,
     skipped: data.skipped,
   };
+}
+
+export async function chooseCardLanguage(form: FormData) {
+  const p = z
+    .object({
+      token: z.string().regex(/^[a-f0-9]{64}$/),
+      language: z.enum(["ar", "en", "tr"]),
+    })
+    .safeParse(Object.fromEntries(form));
+  if (!p.success) return;
+  const jar = await cookies();
+  jar.set("wafa-card-language", p.data.language, {
+    path: "/",
+    maxAge: 31536000,
+    sameSite: "lax",
+    secure: process.env.NODE_ENV === "production",
+  });
+  redirect(`/card/${p.data.token}`);
+}
+export async function submitReview(
+  _: ActionState,
+  form: FormData,
+): Promise<ActionState> {
+  const p = z
+    .object({
+      token: z.string().regex(/^[a-f0-9]{64}$/),
+      rating: z.coerce.number().int().min(1).max(5),
+      comment: z.string().trim().max(600),
+      locale: z.enum(["ar", "en", "tr"]),
+      tags: z
+        .array(z.enum(["easy", "helpful", "fast", "confusing", "problem"]))
+        .max(5),
+    })
+    .safeParse({ ...Object.fromEntries(form), tags: form.getAll("tags") });
+  if (!p.success) return { error: "تحقق من التقييم وحاول مجدداً." };
+  const { error } = await (await db()).rpc("submit_customer_review", p.data);
+  if (error) return { error: "تعذّر إرسال التقييم. حاول مجدداً." };
+  revalidatePath("/dashboard");
+  revalidatePath(`/card/${p.data.token}`);
+  return { message: "شكراً على رأيك!" };
+}
+export async function openMaps(
+  _: ActionState,
+  form: FormData,
+): Promise<ActionState> {
+  const token = z
+    .string()
+    .regex(/^[a-f0-9]{64}$/)
+    .safeParse(form.get("token"));
+  if (!token.success) return { error: "طلب غير صالح." };
+  const { data, error } = await (
+    await db()
+  ).rpc("open_customer_maps", { token: token.data });
+  if (error || !data || !validGoogleMapsUrl(data))
+    return { error: "تعذّر فتح رابط المحل. حاول مجدداً." };
+  revalidatePath("/dashboard");
+  redirect(data);
 }
