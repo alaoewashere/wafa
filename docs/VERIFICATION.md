@@ -52,11 +52,11 @@ Compared implemented desktop screens against supplied references. Adjusted sideb
 - Physical iPhone/Android camera → default browser → stamp and second-phone refreshed card.
 - Multi-connection hosted concurrency/load, network interruption retries and a longer-running pilot.
 - Public SMTP sender, stable HTTPS origin and approved hosting/deployment.
-- Apple Developer membership and a Barber Pass Type ID certificate were visible. Signing material was not configured through a secret manager. Apple signing/install/update service and physical iPhone pass testing remain unfinished. Google issuer configuration/access and implementation remain unfinished.
+- Apple Wallet physical-device install and update delivery are tracked in the separate Wallet rollout; this feature only reads current pass registrations and does not retest APNs delivery.
 - Larger-scale reports should use database aggregation/pagination rather than loading all tenant history; current loader pages through all rows to avoid silently incorrect 1,000-row totals.
 - Add per-IP abuse protection before a public pilot; current join limit is persistent but shop-wide.
 
-No production deployment, GitHub push, remote reset, certificate/private-key export, or message send was performed.
+The initial build report above captured its then-current deployment state. No remote database reset or certificate/private-key export was performed.
 
 ## Customer reviews and shop link · 3 December 2026
 
@@ -64,3 +64,5 @@ No production deployment, GitHub push, remote reset, certificate/private-key exp
 - Added the card language chooser and review / thank-you sequence in Arabic, English and Turkish. The selected customer-card language is stored independently from the barber's dashboard setting. Review submissions disclose who can read the feedback. The Google Maps link can be opened after any rating or skipped rating.
 - Added the owner settings field and dashboard metrics for mean Wafa rating, unique Google Maps link opens, current customers with Wallet registrations, and the latest Wafa responses. Maps opens are not counted as published Google reviews; Wallet totals count distinct customers rather than device installations.
 - `npm run typecheck`, `npm test` (34 tests), `npm run test:e2e` (6 tests), and `npm run build` passed after implementation.
+
+- GitHub push to `codex/wafa-web` completed at `9a2c574`; Vercel production status succeeded. Production `/dashboard/settings` displayed the Google Maps URL field, and `/dashboard` displayed real review, map-open and Wallet-registration totals from Supabase. The current shop has no saved map URL, reviews or map opens yet, and currently has zero Wallet registrations in this database.
