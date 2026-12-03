@@ -465,7 +465,6 @@ nav a.active {
   height: 64px;
   border-bottom: 1px solid var(--border);
   background: white;
-  display: flex;
   align-items: center;
   gap: 12px;
   padding: 0 40px;
