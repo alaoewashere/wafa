@@ -12,9 +12,9 @@ export const walletReady = () =>
     process.env.SUPABASE_SECRET_KEY &&
     process.env.WALLET_PASS_TYPE_ID &&
     process.env.WALLET_TEAM_ID &&
-    process.env.WALLET_SIGNER_CERT &&
-    process.env.WALLET_SIGNER_KEY &&
-    process.env.WALLET_WWDR_CERT &&
+    (process.env.WALLET_SIGNER_CERT_PEM || process.env.WALLET_SIGNER_CERT) &&
+    (process.env.WALLET_SIGNER_KEY_PEM || process.env.WALLET_SIGNER_KEY) &&
+    (process.env.WALLET_WWDR_CERT_PEM || process.env.WALLET_WWDR_CERT) &&
     process.env.APP_URL?.startsWith("https://"),
   );
 export function admin() {
@@ -147,10 +147,10 @@ export async function buildPass(card: WalletCard, language: string = "ar") {
       ),
     },
     {
-      wwdr: certificatePem(process.env.WALLET_WWDR_CERT),
-      signerCert: certificatePem(process.env.WALLET_SIGNER_CERT),
+      wwdr: certificatePem((process.env.WALLET_WWDR_CERT_PEM || process.env.WALLET_WWDR_CERT)),
+      signerCert: certificatePem((process.env.WALLET_SIGNER_CERT_PEM || process.env.WALLET_SIGNER_CERT)),
       signerKey: privateKeyPem(
-        process.env.WALLET_SIGNER_KEY,
+        (process.env.WALLET_SIGNER_KEY_PEM || process.env.WALLET_SIGNER_KEY),
         process.env.WALLET_SIGNER_KEY_PASSPHRASE,
       ),
     },
@@ -191,9 +191,9 @@ export async function notifyWallet(customerId: string) {
   if (deviceError) throw deviceError;
   if (!devices?.length) return;
   const session = connect("https://api.push.apple.com", {
-    cert: certificatePem(process.env.WALLET_SIGNER_CERT),
+    cert: certificatePem((process.env.WALLET_SIGNER_CERT_PEM || process.env.WALLET_SIGNER_CERT)),
     key: privateKeyPem(
-      process.env.WALLET_SIGNER_KEY,
+      (process.env.WALLET_SIGNER_KEY_PEM || process.env.WALLET_SIGNER_KEY),
       process.env.WALLET_SIGNER_KEY_PASSPHRASE,
     ),
   });
