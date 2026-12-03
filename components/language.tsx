@@ -1,11 +1,18 @@
 "use client";
-import { createContext, useContext, useEffect, useState } from "react";
+import {
+  createContext,
+  useContext,
+  useEffect,
+  useState,
+  useTransition,
+} from "react";
 import { translate, type Locale } from "@/lib/translations";
 import { useRouter } from "next/navigation";
 const Context = createContext<{
   lang: Locale;
   setLanguage: (lang: Locale) => void;
-}>({ lang: "ar", setLanguage: () => {} });
+  isRefreshing: boolean;
+}>({ lang: "ar", setLanguage: () => {}, isRefreshing: false });
 export function LanguageProvider({
   initial,
   children,
@@ -14,6 +21,7 @@ export function LanguageProvider({
   children: React.ReactNode;
 }) {
   const [lang, setLang] = useState(initial);
+  const [isRefreshing, startTransition] = useTransition();
   const router = useRouter();
   useEffect(() => setLang(initial), [initial]);
   function setLanguage(value: Locale) {
@@ -21,10 +29,10 @@ export function LanguageProvider({
     document.cookie = `wafa-language=${value}; Path=/; Max-Age=31536000; SameSite=Lax`;
     document.documentElement.lang = value;
     document.documentElement.dir = value === "ar" ? "rtl" : "ltr";
-    router.refresh();
+    startTransition(() => router.refresh());
   }
   return (
-    <Context.Provider value={{ lang, setLanguage }}>
+    <Context.Provider value={{ lang, setLanguage, isRefreshing }}>
       {children}
     </Context.Provider>
   );
@@ -38,7 +46,7 @@ export function LanguageSelect({
 }: {
   className?: string;
 }) {
-  const { lang, setLanguage } = useLanguage();
+  const { lang, setLanguage, isRefreshing } = useLanguage();
   const compact = className === "language";
   if (compact) {
     const nextLanguage: Record<Locale, Locale> = {
@@ -47,7 +55,11 @@ export function LanguageSelect({
       ar: "en",
     };
     const changeLanguageLabel =
-      lang === "ar" ? "تغيير اللغة" : lang === "tr" ? "Dili değiştir" : "Change language";
+      lang === "ar"
+        ? "تغيير اللغة"
+        : lang === "tr"
+          ? "Dili değiştir"
+          : "Change language";
 
     return (
       <button
@@ -56,6 +68,7 @@ export function LanguageSelect({
         aria-label={changeLanguageLabel}
         title={changeLanguageLabel}
         data-language={lang}
+        aria-busy={isRefreshing}
         onClick={() => setLanguage(nextLanguage[lang])}
       >
         <span>{lang === "ar" ? "العربية" : lang.toUpperCase()}</span>
@@ -68,6 +81,7 @@ export function LanguageSelect({
       className={className}
       aria-label="Language / Dil / اللغة"
       value={lang}
+      aria-busy={isRefreshing}
       onChange={(e) => setLanguage(e.target.value as Locale)}
     >
       <option value="ar">AR — العربية</option>

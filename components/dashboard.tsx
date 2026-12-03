@@ -78,6 +78,7 @@ export async function Shell({
           {navigation.map(([href, label, Icon]) => (
             <Link
               key={href}
+              prefetch={true}
               className={
                 path === href ||
                 (href === "customers" && path.startsWith("customers/"))

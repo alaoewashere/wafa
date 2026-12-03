@@ -27,15 +27,22 @@ export default async function Dashboard({
     day?: string;
   }>;
 }) {
-  const { lang } = await getI18n();
-  const w = await workspace();
-  const { path = [] } = await params;
-  const search = await searchParams;
+  const [i18n, w, routeParams, search, result] = await Promise.all([
+    getI18n(),
+    workspace(),
+    params,
+    searchParams,
+    (async () => {
+      const { client } = await verifiedUser();
+      const shops = await client.from("shops").select("id,name_ar,name_en");
+      return { shops, client };
+    })(),
+  ]);
+  const { lang } = i18n;
+  const { path = [] } = routeParams;
   const key = path.join("/");
-  const { client } = await verifiedUser();
-  const { data: shops } = await client
-    .from("shops")
-    .select("id,name_ar,name_en");
+  const { data: shops } = result.shops;
+  const client = result.client;
   let screen: React.ReactNode;
   if (!key) {
     screen = <Overview w={w} />;

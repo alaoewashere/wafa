@@ -77,6 +77,22 @@ button,
   gap: 8px;
   line-height: 1.6;
   text-align: center;
+  transition:
+    transform 140ms ease,
+    background-color 160ms ease,
+    border-color 160ms ease,
+    box-shadow 160ms ease,
+    opacity 160ms ease;
+}
+button:not(:disabled):active,
+.button:active {
+  transform: translateY(1px) scale(0.985);
+}
+@media (prefers-reduced-motion: reduce) {
+  button,
+  .button {
+    transition: none;
+  }
 }
 button:disabled {
   opacity: 0.45;
