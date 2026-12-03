@@ -34,7 +34,7 @@ test("a signed store card contains the personal scan QR and stable serial", asyn
       ],
       { stdio: "ignore" },
     );
-    process.env.SUPABASE_SERVICE_ROLE_KEY = "test-only";
+    process.env.SUPABASE_SECRET_KEY = "sb_secret_test-only";
     process.env.APP_URL = "https://wafa.example";
     process.env.WALLET_PASS_TYPE_ID = "pass.example.wafa";
     process.env.WALLET_TEAM_ID = "TESTTEAM12";

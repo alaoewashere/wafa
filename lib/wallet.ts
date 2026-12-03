@@ -8,7 +8,7 @@ import sharp from "sharp";
 export const passType = () => process.env.WALLET_PASS_TYPE_ID ?? "";
 export const walletReady = () =>
   Boolean(
-    process.env.SUPABASE_SERVICE_ROLE_KEY &&
+    process.env.SUPABASE_SECRET_KEY &&
     process.env.WALLET_PASS_TYPE_ID &&
     process.env.WALLET_TEAM_ID &&
     process.env.WALLET_SIGNER_CERT &&
@@ -17,11 +17,11 @@ export const walletReady = () =>
     process.env.APP_URL?.startsWith("https://"),
   );
 export function admin() {
-  if (!process.env.SUPABASE_SERVICE_ROLE_KEY)
+  if (!process.env.SUPABASE_SECRET_KEY)
     throw new Error("Wallet database key missing");
   return createClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.SUPABASE_SERVICE_ROLE_KEY,
+    process.env.SUPABASE_SECRET_KEY,
     {
       auth: { persistSession: false, autoRefreshToken: false },
     },
