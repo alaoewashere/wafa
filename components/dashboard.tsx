@@ -92,8 +92,6 @@ export function Shell({
       </aside>
       <div className="main-shell">
         <header className="topbar">
-          <strong>{w.shop.name_ar}</strong>
-          <span>{w.branch.name}</span>
           <form action={signOut} className="mobile-logout">
             <button className="secondary" aria-label="تسجيل الخروج">
               <LogOut size={18} />

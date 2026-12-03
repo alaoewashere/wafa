@@ -461,6 +461,7 @@ nav a.active {
   margin-inline-start: 244px;
 }
 .topbar {
+  display: none;
   height: 64px;
   border-bottom: 1px solid var(--border);
   background: white;
@@ -1108,6 +1109,7 @@ nav a.active {
     margin: 0;
   }
   .topbar {
+    display: flex;
     height: 44px;
     padding: 0 18px;
     font-size: 12px;
