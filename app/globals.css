@@ -2053,18 +2053,6 @@ summary {
   color: #ffaaa7;
   font-size: 13px;
 }
-.review-skip {
-  background: transparent;
-  border: 1px solid #777672;
-  color: white;
-  min-height: 34px;
-  margin: 0;
-  padding-block: 4px;
-}
-.review-panel .review-skip:hover {
-  background: #292929;
-  border-color: var(--wafa-medium-gray);
-}
 .review-toggle {
   margin-top: 20px;
 }

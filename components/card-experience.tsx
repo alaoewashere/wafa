@@ -15,12 +15,10 @@ function MapsStep({
   token,
   available,
   shop,
-  onBack,
 }: {
   token: string;
   available: boolean;
   shop: string;
-  onBack: () => void;
 }) {
   const { t } = useLanguage();
   const [state, action, pending] = useActionState(openMaps, {});
@@ -46,9 +44,6 @@ function MapsStep({
           </form>
         </>
       )}
-      <button className="secondary full" onClick={onBack}>
-        {t("العودة إلى بطاقتي")}
-      </button>
     </>
   );
 }
@@ -57,22 +52,17 @@ function Review({
   reviewed,
   maps,
   shop,
-  onBack,
 }: {
   token: string;
   reviewed: boolean;
   maps: boolean;
   shop: string;
-  onBack: () => void;
 }) {
   const { t, lang } = useLanguage();
   const [state, action, pending] = useActionState(submitReview, {});
-  const [skip, setSkip] = useState(false);
   const [rating, setRating] = useState(0);
-  if (reviewed || state.message || skip)
-    return (
-      <MapsStep token={token} available={maps} shop={shop} onBack={onBack} />
-    );
+  if (reviewed || state.message)
+    return <MapsStep token={token} available={maps} shop={shop} />;
   return (
     <>
       <img className="review-cat" src="/brand/wafa-cat.webp" alt="" />
@@ -114,12 +104,6 @@ function Review({
           {t(pending ? "جارٍ الإرسال…" : "إرسال التقييم")}
         </button>
       </form>
-      <button className="review-skip" onClick={() => setSkip(true)}>
-        {t("تخطي")}
-      </button>
-      <button className="secondary full" onClick={onBack}>
-        {t("العودة إلى بطاقتي")}
-      </button>
     </>
   );
 }
@@ -220,19 +204,20 @@ export function CardExperience({
       >
         {back ? (
           <section className="review-panel">
-            <Review
-              token={token}
-              reviewed={reviewed}
-              maps={maps}
-              shop={shop}
-              onBack={() => setBack(false)}
-            />
+            <Review token={token} reviewed={reviewed} maps={maps} shop={shop} />
           </section>
         ) : (
           children
         )}
       </div>
-      {!back && (
+      {back ? (
+        <button
+          className="secondary full review-return"
+          onClick={() => setBack(false)}
+        >
+          {t("العودة إلى بطاقتي")}
+        </button>
+      ) : (
         <>
           <button
             className="secondary full review-toggle"
