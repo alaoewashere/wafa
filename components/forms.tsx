@@ -58,6 +58,52 @@ export function Feedback({ state }: { state: ActionState }) {
     </>
   );
 }
+
+type FieldInputProps = Omit<
+  React.InputHTMLAttributes<HTMLInputElement>,
+  "onInvalid" | "onInput"
+> & {
+  label: string;
+  requiredMessage?: string;
+  invalidMessage?: string;
+};
+
+/**
+ * Keeps browser validation accessible, while replacing the browser-specific
+ * tooltip with an inline message that matches the Wafa UI.
+ */
+function FieldInput({
+  label,
+  requiredMessage = "هذا الحقل مطلوب",
+  invalidMessage = "تحقق من القيمة المدخلة",
+  ...props
+}: FieldInputProps) {
+  const [error, setError] = useState("");
+  return (
+    <label className={error ? "form-field has-error" : "form-field"}>
+      <span>{label}</span>
+      <input
+        {...props}
+        aria-invalid={error ? true : undefined}
+        onInvalid={(event) => {
+          event.preventDefault();
+          setError(
+            event.currentTarget.validity.valueMissing
+              ? requiredMessage
+              : invalidMessage,
+          );
+        }}
+        onInput={() => setError("")}
+      />
+      {error && (
+        <small className="field-error" role="alert">
+          {error}
+        </small>
+      )}
+    </label>
+  );
+}
+
 export function AuthForm({
   kind,
   next = "",
@@ -78,31 +124,56 @@ export function AuthForm({
       className={"auth-card " + (kind === "setup" ? "setup-card" : "")}
       dir={lang === "ar" ? "rtl" : "ltr"}
     >
-      <button
-        type="button"
-        className="language"
-        onClick={() => setLang(lang === "ar" ? "en" : "ar")}
-      >
-        {lang === "ar" ? "EN" : "AR"}
-      </button>
-      {kind === "login" ? (
-        <img
-          className="auth-logo"
-          src="/brand/wafa-cat-logo-dark.svg"
-          alt="Wafa"
-        />
-      ) : (
-        <img className="setup-logo" src="/brand/wafa-cat-icon.svg" alt="Wafa" />
-      )}
-      <h1>{kind === "login" ? t.welcome : t.setup}</h1>
-      <p>{kind === "login" ? t.intro : t.setupIntro}</p>
-      <form action={action}>
+      <div className="auth-showcase" aria-hidden="true">
+        <span className="showcase-kicker">وفا · WAFA</span>
+        <div className="showcase-copy">
+          <p>ولاء يُحسّ، لا يُحسب فقط</p>
+          <h2>
+            كل زيارة
+            <br />
+            تقربهم من الهدية.
+          </h2>
+          <span>أدِر علاقتك مع زبائنك ببساطة وأناقة.</span>
+        </div>
+        <div className="showcase-art">
+          <span className="art-glow" />
+          <img src="/brand/wafa-cat.webp" alt="" />
+        </div>
+        <div className="showcase-footer">
+          <span>LOYALTY, WITH CARE</span>
+          <span className="showcase-dot" />
+          <span>2026</span>
+        </div>
+      </div>
+      <div className="auth-content">
+        <button
+          type="button"
+          className="language"
+          onClick={() => setLang(lang === "ar" ? "en" : "ar")}
+        >
+          {lang === "ar" ? "EN" : "AR"}
+        </button>
         {kind === "login" ? (
-          <>
-            <input type="hidden" name="next" value={next} />
-            <label>
-              {t.email}
-              <input
+          <img
+            className="auth-logo"
+            src="/brand/wafa-cat-logo-dark.svg"
+            alt="Wafa"
+          />
+        ) : (
+          <img
+            className="setup-logo"
+            src="/brand/wafa-cat-icon.svg"
+            alt="Wafa"
+          />
+        )}
+        <h1>{kind === "login" ? t.welcome : t.setup}</h1>
+        <p>{kind === "login" ? t.intro : t.setupIntro}</p>
+        <form action={action}>
+          {kind === "login" ? (
+            <>
+              <input type="hidden" name="next" value={next} />
+              <FieldInput
+                label={t.email}
                 type="email"
                 dir="ltr"
                 name="email"
@@ -110,31 +181,47 @@ export function AuthForm({
                 placeholder="barber@example.com"
                 required
                 maxLength={254}
+                requiredMessage={
+                  lang === "ar"
+                    ? "اكتب بريدك الإلكتروني"
+                    : "Enter your email address"
+                }
+                invalidMessage={
+                  lang === "ar"
+                    ? "اكتب بريداً إلكترونياً صحيحاً"
+                    : "Enter a valid email address"
+                }
               />
-            </label>
-            <label>
-              {t.password}
-              <input
+              <FieldInput
+                label={t.password}
                 type="password"
                 name="password"
                 minLength={8}
                 maxLength={128}
                 autoComplete="current-password"
                 required
+                requiredMessage={
+                  lang === "ar" ? "اكتب كلمة المرور" : "Enter your password"
+                }
+                invalidMessage={
+                  lang === "ar"
+                    ? "كلمة المرور ٨ أحرف على الأقل"
+                    : "Use at least 8 characters"
+                }
               />
-            </label>
-          </>
-        ) : (
-          <WorkspaceFields t={t} />
-        )}
-        <Feedback state={state} />
-        {verificationError && (
-          <p role="alert">تعذّر التحقق من الرابط. اطلب رسالة جديدة.</p>
-        )}
-        <button className="primary full" disabled={pending}>
-          {pending ? "…" : kind === "login" ? t.continue : t.create}
-        </button>
-      </form>
+            </>
+          ) : (
+            <WorkspaceFields t={t} />
+          )}
+          <Feedback state={state} />
+          {verificationError && (
+            <p role="alert">تعذّر التحقق من الرابط. اطلب رسالة جديدة.</p>
+          )}
+          <button className="primary full" disabled={pending}>
+            {pending ? "…" : kind === "login" ? t.continue : t.create}
+          </button>
+        </form>
+      </div>
     </section>
   );
 }
@@ -149,54 +236,62 @@ function WorkspaceFields({
 }) {
   return (
     <>
-      <label>
-        {t.en}
-        <input
-          name="en"
-          dir="ltr"
-          defaultValue={shop?.name_en}
-          placeholder="Atlas Barbers"
-          required
-          maxLength={100}
-        />
-      </label>
-      <label>
-        {t.ar}
-        <input
-          name="ar"
-          dir="rtl"
-          defaultValue={shop?.name_ar}
-          placeholder="حلاقة أطلس"
-          required
-          maxLength={100}
-        />
-      </label>
-      <label>
-        {t.branch}
-        <input
-          name="branch"
-          defaultValue={branch}
-          placeholder="مثلاً: المنصور"
-          required
-          maxLength={100}
-        />
-      </label>
-      <label>
-        {t.zone}
-        <input
-          name="zone"
-          dir="ltr"
-          list="zones"
-          defaultValue={shop?.timezone ?? "Europe/Istanbul"}
-          required
-        />
-        <datalist id="zones">
-          {Intl.supportedValuesOf("timeZone").map((z) => (
-            <option key={z} value={z} />
-          ))}
-        </datalist>
-      </label>
-      <small>Europe/Istanbul · Asia/Baghdad</small>
+      <FieldInput
+        label={t.en}
+        name="en"
+        dir="ltr"
+        defaultValue={shop?.name_en}
+        placeholder="Atlas Barbers"
+        required
+        maxLength={100}
+        requiredMessage={
+          t.en === copy.ar.en
+            ? "اكتب اسم المحل بالإنكليزي"
+            : "Enter the shop name"
+        }
+      />
+      <FieldInput
+        label={t.ar}
+        name="ar"
+        dir="rtl"
+        defaultValue={shop?.name_ar}
+        placeholder="حلاقة أطلس"
+        required
+        maxLength={100}
+        requiredMessage={
+          t.en === copy.ar.en
+            ? "اكتب اسم المحل بالعربي"
+            : "Enter the Arabic shop name"
+        }
+      />
+      <FieldInput
+        label={t.branch}
+        name="branch"
+        defaultValue={branch}
+        placeholder="مثلاً: المنصور"
+        required
+        maxLength={100}
+        requiredMessage={
+          t.en === copy.ar.en ? "اكتب اسم الفرع" : "Enter the branch name"
+        }
+      />
+      <FieldInput
+        label={t.zone}
+        name="zone"
+        dir="ltr"
+        list="zones"
+        defaultValue={shop?.timezone ?? "Europe/Istanbul"}
+        required
+        requiredMessage={
+          t.en === copy.ar.en ? "اختر المنطقة الزمنية" : "Choose a time zone"
+        }
+      />
+      <datalist id="zones">
+        {Intl.supportedValuesOf("timeZone").map((z) => (
+          <option key={z} value={z} />
+        ))}
+      </datalist>
+      <small className="field-hint">Europe/Istanbul · Asia/Baghdad</small>
     </>
   );
 }
@@ -214,17 +309,16 @@ export function SettingsForm({
     <form action={action}>
       <fieldset disabled={!owner}>
         <WorkspaceFields shop={shop} branch={branch} />
-        <label>
-          المدة بين الأختام (ساعة)
-          <input
-            type="number"
-            name="cooldown"
-            min={0}
-            max={8760}
-            defaultValue={shop.cooldown_minutes / 60}
-            required
-          />
-        </label>
+        <FieldInput
+          label="المدة بين الأختام (ساعة)"
+          type="number"
+          name="cooldown"
+          min={0}
+          max={8760}
+          defaultValue={shop.cooldown_minutes / 60}
+          required
+          requiredMessage="اكتب مدة الانتظار"
+        />
         <p>الافتراضي ٤٨ ساعة. يمكن تجاوز الانتظار مع تسجيل السبب.</p>
         <Feedback state={state} />
         <button className="primary" disabled={pending}>
@@ -250,10 +344,14 @@ export function JoinForm({
       <input type="hidden" name="slug" value={slug} />
       <input type="hidden" name="card" value={card} />
       <input type="hidden" name="stamp" value={stamp} />
-      <label>
-        اسمك
-        <input name="name" maxLength={100} autoComplete="name" required />
-      </label>
+      <FieldInput
+        label="اسمك"
+        name="name"
+        maxLength={100}
+        autoComplete="name"
+        required
+        requiredMessage="اكتب اسمك"
+      />
       <label>
         رقم الهاتف (اختياري)
         <input
@@ -280,10 +378,13 @@ export function AddCustomer() {
   return (
     <Modal title="إضافة زبون" trigger="إضافة زبون +">
       <form action={action}>
-        <label>
-          اسم الزبون
-          <input name="name" required maxLength={100} />
-        </label>
+        <FieldInput
+          label="اسم الزبون"
+          name="name"
+          required
+          maxLength={100}
+          requiredMessage="اكتب اسم الزبون"
+        />
         <label>
           رقم الهاتف (اختياري)
           <input name="phone" type="tel" maxLength={32} />
@@ -397,10 +498,15 @@ function Mutation({
       <input type="hidden" name="version" value={customer.version} />
       <input type="hidden" name="request" value={request} />
       {kind === "override" && (
-        <label>
-          سبب التجاوز
-          <input name="reason" minLength={3} maxLength={500} required />
-        </label>
+        <FieldInput
+          label="سبب التجاوز"
+          name="reason"
+          minLength={3}
+          maxLength={500}
+          required
+          requiredMessage="اكتب سبب التجاوز"
+          invalidMessage="اكتب ٣ أحرف على الأقل"
+        />
       )}
       <button
         className={kind === "undo" ? "secondary" : "dark"}
