@@ -143,11 +143,9 @@ export function CardExperience({
   const frontFace = useRef<HTMLDivElement>(null);
   const flipStage = useRef<HTMLDivElement>(null);
   const hintAnimation = useRef<Animation | null>(null);
-  const hintPlayed = useRef(false);
   const turnLabel = t(back ? "أعدها" : "اقلبني");
 
   const flipCard = () => {
-    if (!back) hintPlayed.current = true;
     const stage = flipStage.current;
     const animation = hintAnimation.current;
     if (!back && stage && animation?.playState === "running") {
@@ -163,7 +161,7 @@ export function CardExperience({
   };
 
   useEffect(() => {
-    if (!chosen || back || hintPlayed.current) return;
+    if (!chosen || back) return;
     const motionPreference = window.matchMedia(
       "(prefers-reduced-motion: reduce)",
     );
@@ -172,9 +170,13 @@ export function CardExperience({
     const stage = flipStage.current;
     if (!stage?.animate) return;
 
-    const timer = window.setTimeout(() => {
-      if (motionPreference.matches || back || !flipStage.current) return;
-      hintPlayed.current = true;
+    const playHint = () => {
+      if (
+        motionPreference.matches ||
+        !flipStage.current ||
+        hintAnimation.current?.playState === "running"
+      )
+        return;
       const animation = stage.animate(
         [
           {
@@ -193,16 +195,26 @@ export function CardExperience({
       animation.onfinish = () => {
         if (hintAnimation.current === animation) hintAnimation.current = null;
       };
+    };
+    let repeatTimer: number | undefined;
+    const initialTimer = window.setTimeout(() => {
+      playHint();
+      repeatTimer = window.setInterval(playHint, 2600);
     }, 800);
 
     const stopHintForReducedMotion = () => {
       if (!motionPreference.matches) return;
+      window.clearTimeout(initialTimer);
+      if (repeatTimer !== undefined) window.clearInterval(repeatTimer);
       hintAnimation.current?.cancel();
       hintAnimation.current = null;
     };
     motionPreference.addEventListener("change", stopHintForReducedMotion);
     return () => {
-      window.clearTimeout(timer);
+      window.clearTimeout(initialTimer);
+      if (repeatTimer !== undefined) window.clearInterval(repeatTimer);
+      hintAnimation.current?.cancel();
+      hintAnimation.current = null;
       motionPreference.removeEventListener("change", stopHintForReducedMotion);
     };
   }, [back, chosen]);
