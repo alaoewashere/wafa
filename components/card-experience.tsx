@@ -133,7 +133,6 @@ export function CardExperience({
 }) {
   const { t, lang } = useLanguage();
   const [back, setBack] = useState(false);
-  const [frontHeight, setFrontHeight] = useState<number>();
   const [frontStackHeight, setFrontStackHeight] = useState<number>();
   const frontFace = useRef<HTMLDivElement>(null);
 
@@ -142,11 +141,7 @@ export function CardExperience({
     const face = frontFace.current;
     const stack = face.closest<HTMLElement>(".public-card");
     const measure = () => {
-      const nextHeight = face.offsetHeight;
       const nextStackHeight = stack?.offsetHeight;
-      setFrontHeight((current) =>
-        current === nextHeight ? current : nextHeight,
-      );
       if (nextStackHeight) {
         setFrontStackHeight((current) =>
           current === nextStackHeight ? current : nextStackHeight,
@@ -159,7 +154,6 @@ export function CardExperience({
       return () => window.removeEventListener("resize", measure);
     }
     const observer = new ResizeObserver(measure);
-    observer.observe(face);
     if (stack) observer.observe(stack);
     return () => observer.disconnect();
   }, [back, children]);
@@ -212,27 +206,40 @@ export function CardExperience({
       </div>
       <div className="card-flip-shell">
         <div
-          className={`card-flip-face${back ? "" : " card-flip-front"}`}
-          key={back ? "back" : "front"}
-          ref={frontFace}
-          role={back ? undefined : "button"}
-          tabIndex={back ? undefined : 0}
-          aria-label={back ? undefined : t("اعرض ظهر البطاقة")}
-          aria-expanded={back ? undefined : false}
-          onClick={back ? undefined : () => setBack(true)}
-          onKeyDown={
-            back
-              ? undefined
-              : (event) => {
-                  if (event.key === "Enter" || event.key === " ") {
-                    event.preventDefault();
-                    setBack(true);
-                  }
-                }
-          }
-          style={back && frontHeight ? { height: frontHeight } : undefined}
+          className={`card-flip-stage${back ? " is-back" : ""}`}
+          id="customer-card-flip-stage"
         >
-          {back ? (
+          <div
+            className="card-flip-face card-flip-front"
+            id="customer-card-front"
+            ref={frontFace}
+            role="button"
+            tabIndex={back ? -1 : 0}
+            aria-label={t("اعرض ظهر البطاقة")}
+            aria-expanded={back}
+            aria-controls="customer-card-back"
+            aria-hidden={back}
+            inert={back}
+            onClick={back ? undefined : () => setBack(true)}
+            onKeyDown={
+              back
+                ? undefined
+                : (event) => {
+                    if (event.key === "Enter" || event.key === " ") {
+                      event.preventDefault();
+                      setBack(true);
+                    }
+                  }
+            }
+          >
+            {children}
+          </div>
+          <div
+            className="card-flip-face card-flip-back"
+            id="customer-card-back"
+            aria-hidden={!back}
+            inert={!back}
+          >
             <section className="review-panel">
               <Review
                 token={token}
@@ -241,16 +248,23 @@ export function CardExperience({
                 shop={shop}
               />
             </section>
-          ) : (
-            children
-          )}
+          </div>
         </div>
-        {!back && (
-          <span className="card-flip-hint" aria-hidden="true">
-            <span>Turn me</span>
-            <span className="card-flip-hint-icon">↻</span>
+        <button
+          type="button"
+          className="card-flip-hint"
+          aria-label={back ? t("العودة إلى بطاقتي") : t("اعرض ظهر البطاقة")}
+          aria-controls="customer-card-flip-stage"
+          aria-pressed={back}
+          onClick={() => setBack((current) => !current)}
+        >
+          <span
+            className="card-flip-hint-label"
+            data-label={back ? "Turn back" : "Turn me"}
+          >
+            {back ? "Turn back" : "Turn me"}
           </span>
-        )}
+        </button>
       </div>
       {back ? (
         <button

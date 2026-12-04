@@ -1150,32 +1150,119 @@ nav a.active {
   width: 390px;
   max-width: 100%;
 }
+.center > .public-card:has(.card-flip-shell) {
+  width: min(434px, 100%);
+  max-width: none;
+  flex: 0 0 auto;
+}
 .card-flip-shell {
   position: relative;
+  width: 100%;
   perspective: 1200px;
+}
+.card-flip-stage {
+  position: relative;
+  display: grid;
+  width: calc(100% - 44px);
+  margin-right: auto;
+  margin-left: 0;
+  transform-style: preserve-3d;
+  transition: transform 620ms cubic-bezier(0.22, 0.68, 0.2, 1);
+}
+.card-flip-stage.is-back {
+  transform: rotateY(180deg);
+}
+.card-flip-face {
+  grid-area: 1 / 1;
+  width: 100%;
+  min-height: 0;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+.card-flip-back {
+  position: absolute;
+  inset: 0;
+  transform: rotateY(180deg);
 }
 .card-flip-hint {
   position: absolute;
   top: 50%;
-  right: -98px;
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  padding: 8px 11px;
-  border: 1px solid #1313131c;
-  border-radius: 999px;
-  background: #fff;
-  color: #262624;
-  box-shadow: 0 5px 16px #13131312;
+  right: 0;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  appearance: none;
+  background: transparent;
+  color: var(--wafa-charcoal);
+  box-shadow: none;
+  font: inherit;
   font-size: 13px;
   font-weight: 650;
-  white-space: nowrap;
+  transform: translateY(-50%);
+  transition: none;
+}
+.card-flip-hint:not(:disabled):hover,
+.card-flip-hint:not(:disabled):active {
+  border: 0;
+  background: transparent;
+  color: var(--wafa-charcoal);
+  box-shadow: none;
   transform: translateY(-50%);
 }
-.card-flip-hint-icon {
-  color: var(--wafa-red);
-  font-size: 17px;
-  line-height: 1;
+.card-flip-hint:focus-visible {
+  outline: 2px solid var(--wafa-charcoal);
+  outline-offset: 3px;
+  border-radius: 3px;
+  box-shadow: none;
+}
+.card-flip-hint-label {
+  position: relative;
+  display: inline-block;
+  white-space: nowrap;
+  transform: rotate(90deg);
+  transform-origin: center;
+}
+.card-flip-hint-label::after {
+  position: absolute;
+  inset: 0;
+  color: transparent;
+  content: attr(data-label);
+  background-image: linear-gradient(
+    to right,
+    transparent 38%,
+    rgb(218 217 212 / 0.22) 45%,
+    rgb(255 255 255 / 0.82) 50%,
+    rgb(218 217 212 / 0.22) 55%,
+    transparent 62%
+  );
+  background-repeat: no-repeat;
+  background-position: 100% 0;
+  background-size: 300% 100%;
+  background-clip: text;
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  pointer-events: none;
+  animation: card-text-reflection 5.4s ease-in-out infinite;
+}
+@keyframes card-text-reflection {
+  0%,
+  18%,
+  100% {
+    background-position: 100% 0;
+  }
+  46% {
+    background-position: 0 0;
+  }
+  66% {
+    background-position: 100% 0;
+  }
 }
 .public-card > p {
   font-size: 12px;
@@ -2082,15 +2169,9 @@ summary {
   color: #ffaaa7;
   font-size: 13px;
 }
-.card-flip-face {
-  animation: card-turn 0.4s ease-out;
-  transform-origin: center;
-}
 .card-flip-front {
   border-radius: 21px;
   cursor: pointer;
-  transform-style: preserve-3d;
-  animation: card-peek 4.6s ease-in-out 0.5s infinite;
   transition:
     transform 180ms ease,
     box-shadow 180ms ease;
@@ -2102,16 +2183,6 @@ summary {
 .card-flip-front:focus-visible {
   outline: 3px solid var(--wafa-red);
   outline-offset: 4px;
-}
-@keyframes card-peek {
-  0%,
-  12%,
-  100% {
-    transform: perspective(1000px) rotateY(0) translateX(0);
-  }
-  6% {
-    transform: perspective(1000px) rotateY(-8deg) translateX(2px);
-  }
 }
 @keyframes wafa-spin {
   to {
@@ -2253,26 +2324,9 @@ summary {
     transform: translateY(-16px) scale(1.04);
   }
 }
-@keyframes card-turn {
-  from {
-    transform: perspective(1000px) rotateY(12deg) translateX(4px);
-    opacity: 0.92;
-  }
-  to {
-    transform: perspective(1000px) rotateY(0) translateX(0);
-    opacity: 1;
-  }
-}
 @media (max-width: 600px) {
-  .card-flip-shell {
-    margin-bottom: 50px;
-  }
-  .card-flip-hint {
-    top: calc(100% + 8px);
-    right: 10px;
-    padding: 5px 9px;
-    font-size: 12px;
-    transform: none;
+  main.center:has(.card-flip-shell) {
+    padding-inline: 12px;
   }
   .review-metrics {
     grid-template-columns: 1fr;
@@ -2285,9 +2339,32 @@ summary {
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .review-cat,
-  .card-flip-face,
-  .card-flip-front {
+  .review-cat {
+    animation: none;
+  }
+  .card-flip-stage,
+  .card-flip-stage.is-back {
+    transform: none;
+    transition: none;
+  }
+  .card-flip-face {
+    transform: none;
+    backface-visibility: visible;
+    -webkit-backface-visibility: visible;
+  }
+  .card-flip-back {
+    position: static;
+    inset: auto;
+    display: none;
+  }
+  .card-flip-stage.is-back .card-flip-front {
+    display: none;
+  }
+  .card-flip-stage.is-back .card-flip-back {
+    display: block;
+  }
+  .card-flip-hint-label::after {
+    content: none;
     animation: none;
   }
   .card-flip-front {
