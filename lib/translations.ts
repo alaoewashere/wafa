@@ -69,7 +69,12 @@ export const translations: Record<string, { en: string; tr: string }> = {
     en: "Show the back of the card",
     tr: "Kartın arka yüzünü göster",
   },
-  "العودة إلى بطاقتي": { en: "Back to my card", tr: "Kartıma dön" },
+  "اعرض الوجه الأمامي للبطاقة": {
+    en: "Show the front of the card",
+    tr: "Kartın ön yüzünü göster",
+  },
+  اقلبني: { en: "Turn me", tr: "Beni çevir" },
+  أعدها: { en: "Turn back", tr: "Ön yüze dön" },
   "العودة إلى لوحة التحكم": {
     en: "Back to dashboard",
     tr: "Panele dön",

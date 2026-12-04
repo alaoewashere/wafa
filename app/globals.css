@@ -1990,17 +1990,6 @@ summary {
     width: 100%;
   }
 }
-.card-language {
-  display: flex;
-  justify-content: flex-end;
-  margin-bottom: 12px;
-}
-.card-language select {
-  width: 88px;
-  min-height: 44px;
-  direction: ltr;
-  padding: 8px 38px 8px 12px;
-}
 .language-welcome {
   background: white;
   border: 1px solid #e2e1de;
@@ -2327,6 +2316,20 @@ summary {
 @media (max-width: 600px) {
   main.center:has(.card-flip-shell) {
     padding-inline: 12px;
+  }
+  .center > .public-card:has(.card-flip-shell) > p:not(.fixture-label),
+  .center > .public-card:has(.card-flip-shell) > .wallet-download,
+  .center > .public-card:has(.card-flip-shell) > a.button.secondary.full {
+    width: calc(100% - 44px);
+    max-width: none;
+    margin-right: auto;
+    margin-left: 0;
+  }
+  .center > .public-card:has(.card-flip-shell) > a.button.secondary.full {
+    display: flex;
+  }
+  .center > .public-card:has(.card-flip-shell) > .wallet-download {
+    justify-content: center;
   }
   .review-metrics {
     grid-template-columns: 1fr;

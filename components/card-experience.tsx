@@ -135,6 +135,7 @@ export function CardExperience({
   const [back, setBack] = useState(false);
   const [frontStackHeight, setFrontStackHeight] = useState<number>();
   const frontFace = useRef<HTMLDivElement>(null);
+  const turnLabel = t(back ? "أعدها" : "اقلبني");
 
   useLayoutEffect(() => {
     if (back || !frontFace.current) return;
@@ -191,19 +192,6 @@ export function CardExperience({
     );
   return (
     <>
-      <div className="card-language">
-        <select
-          aria-label="Language / Dil / اللغة"
-          defaultValue={lang}
-          onChange={(event) =>
-            saveCardLanguage(event.currentTarget.value as Locale)
-          }
-        >
-          <option value="tr">TR</option>
-          <option value="en">EN</option>
-          <option value="ar">AR</option>
-        </select>
-      </div>
       <div className="card-flip-shell">
         <div
           className={`card-flip-stage${back ? " is-back" : ""}`}
@@ -253,28 +241,19 @@ export function CardExperience({
         <button
           type="button"
           className="card-flip-hint"
-          aria-label={back ? t("العودة إلى بطاقتي") : t("اعرض ظهر البطاقة")}
+          aria-label={
+            back ? t("اعرض الوجه الأمامي للبطاقة") : t("اعرض ظهر البطاقة")
+          }
           aria-controls="customer-card-flip-stage"
           aria-pressed={back}
           onClick={() => setBack((current) => !current)}
         >
-          <span
-            className="card-flip-hint-label"
-            data-label={back ? "Turn back" : "Turn me"}
-          >
-            {back ? "Turn back" : "Turn me"}
+          <span className="card-flip-hint-label" data-label={turnLabel}>
+            {turnLabel}
           </span>
         </button>
       </div>
-      {back ? (
-        <button
-          type="button"
-          className="secondary full review-return"
-          onClick={() => setBack(false)}
-        >
-          {t("العودة إلى بطاقتي")}
-        </button>
-      ) : (
+      {!back && (
         <>
           <p>{t("احفظ رابط البطاقة في المفضلة. لا تشاركه مع الآخرين.")}</p>
           {(wallet || googleWallet) && (
