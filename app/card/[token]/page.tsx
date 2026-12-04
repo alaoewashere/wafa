@@ -6,6 +6,8 @@ import { db } from "@/lib/supabase";
 import { notFound } from "next/navigation";
 import { LoyaltyCard, QR } from "@/components/dashboard";
 import { walletReady } from "@/lib/wallet";
+import { googleWalletReady } from "@/lib/google-wallet";
+import { publicAppUrl } from "@/lib/public-url";
 export const dynamic = "force-dynamic";
 export async function generateMetadata({
   params,
@@ -46,6 +48,7 @@ export default async function Card({
             maps={!!context?.google_maps_url}
             shop={shop}
             wallet={walletReady()}
+            googleWallet={googleWalletReady()}
           >
             <LoyaltyCard
               name={data.name}
@@ -54,7 +57,7 @@ export default async function Card({
               languageCookie="wafa-card-language"
             >
               <div className="qr-inset">
-                <QR value={process.env.APP_URL + "/s/" + data.stamp_token} />
+                <QR value={publicAppUrl() + "/s/" + data.stamp_token} />
                 <p>{t("خلّي الحلاق يمسح رمزك ليضيف الختم.")}</p>
               </div>
             </LoyaltyCard>

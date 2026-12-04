@@ -119,6 +119,7 @@ export function CardExperience({
   maps,
   shop,
   wallet,
+  googleWallet = false,
   children,
 }: {
   token: string;
@@ -127,6 +128,7 @@ export function CardExperience({
   maps: boolean;
   shop: string;
   wallet: boolean;
+  googleWallet?: boolean;
   children: React.ReactNode;
 }) {
   const { t, lang } = useLanguage();
@@ -238,7 +240,14 @@ export function CardExperience({
             ↻ {t("قيّم تجربتك")}
           </button>
           <p>{t("احفظ رابط البطاقة في المفضلة. لا تشاركه مع الآخرين.")}</p>
-          {wallet && <WalletDownload token={token} language={lang} />}
+          {(wallet || googleWallet) && (
+            <WalletDownload
+              token={token}
+              language={lang}
+              googleWallet={googleWallet}
+              appleWallet={wallet}
+            />
+          )}
           <a className="button secondary full" href={`/card/${token}`}>
             {t("تحديث البطاقة")}
           </a>

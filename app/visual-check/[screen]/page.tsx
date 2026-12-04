@@ -59,6 +59,7 @@ export default async function Preview({
               maps={true}
               shop="Synthetic Barber"
               wallet={true}
+              googleWallet={true}
             >
               <LoyaltyCard
                 name="Test customer"

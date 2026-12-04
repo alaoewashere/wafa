@@ -1702,6 +1702,17 @@ nav a.active {
   width: 180px;
   height: auto;
 }
+.google-wallet-badge {
+  display: block;
+  width: 343px;
+  max-width: 100%;
+  margin: 14px auto;
+}
+.google-wallet-badge img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
 @media (max-width: 760px) {
   .mobile-logout {
     display: block;

@@ -7,6 +7,7 @@ import { revalidatePath } from "next/cache";
 import { cookies } from "next/headers";
 import { after } from "next/server";
 import { notifyWallet } from "@/lib/wallet";
+import { notifyGoogleWallet } from "@/lib/google-wallet";
 import { db } from "@/lib/supabase";
 import { verifiedUser, workspaceFor } from "@/lib/workspace";
 import type { ActionState } from "@/lib/types";
@@ -214,6 +215,11 @@ export async function loyalty(
       } catch (notificationError) {
         console.error("Wallet notification failed", notificationError);
       }
+      try {
+        await notifyGoogleWallet(p.data.customer);
+      } catch {
+        console.error("Google Wallet notification failed");
+      }
     });
   revalidatePath("/dashboard", "layout");
   revalidatePath("/s/[token]", "page");
@@ -275,6 +281,11 @@ export async function stampVisitDay(
         await notifyWallet(id);
       } catch {
         console.error("Wallet notification failed after daily stamping");
+      }
+      try {
+        await notifyGoogleWallet(id);
+      } catch {
+        console.error("Google Wallet notification failed after daily stamping");
       }
     }
   });
