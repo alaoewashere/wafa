@@ -210,33 +210,46 @@ export function CardExperience({
           <option value="ar">AR</option>
         </select>
       </div>
-      <div
-        className={`card-flip-face${back ? "" : " card-flip-front"}`}
-        key={back ? "back" : "front"}
-        ref={frontFace}
-        role={back ? undefined : "button"}
-        tabIndex={back ? undefined : 0}
-        aria-label={back ? undefined : t("اعرض ظهر البطاقة")}
-        aria-expanded={back ? undefined : false}
-        onClick={back ? undefined : () => setBack(true)}
-        onKeyDown={
-          back
-            ? undefined
-            : (event) => {
-                if (event.key === "Enter" || event.key === " ") {
-                  event.preventDefault();
-                  setBack(true);
+      <div className="card-flip-shell">
+        <div
+          className={`card-flip-face${back ? "" : " card-flip-front"}`}
+          key={back ? "back" : "front"}
+          ref={frontFace}
+          role={back ? undefined : "button"}
+          tabIndex={back ? undefined : 0}
+          aria-label={back ? undefined : t("اعرض ظهر البطاقة")}
+          aria-expanded={back ? undefined : false}
+          onClick={back ? undefined : () => setBack(true)}
+          onKeyDown={
+            back
+              ? undefined
+              : (event) => {
+                  if (event.key === "Enter" || event.key === " ") {
+                    event.preventDefault();
+                    setBack(true);
+                  }
                 }
-              }
-        }
-        style={back && frontHeight ? { height: frontHeight } : undefined}
-      >
-        {back ? (
-          <section className="review-panel">
-            <Review token={token} reviewed={reviewed} maps={maps} shop={shop} />
-          </section>
-        ) : (
-          children
+          }
+          style={back && frontHeight ? { height: frontHeight } : undefined}
+        >
+          {back ? (
+            <section className="review-panel">
+              <Review
+                token={token}
+                reviewed={reviewed}
+                maps={maps}
+                shop={shop}
+              />
+            </section>
+          ) : (
+            children
+          )}
+        </div>
+        {!back && (
+          <span className="card-flip-hint" aria-hidden="true">
+            <span>Turn me</span>
+            <span className="card-flip-hint-icon">↻</span>
+          </span>
         )}
       </div>
       {back ? (

@@ -1150,6 +1150,32 @@ nav a.active {
   width: 390px;
   max-width: 100%;
 }
+.card-flip-shell {
+  position: relative;
+}
+.card-flip-hint {
+  position: absolute;
+  top: 50%;
+  right: -98px;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 8px 11px;
+  border: 1px solid #1313131c;
+  border-radius: 999px;
+  background: #fff;
+  color: #262624;
+  box-shadow: 0 5px 16px #13131312;
+  font-size: 13px;
+  font-weight: 650;
+  white-space: nowrap;
+  transform: translateY(-50%);
+}
+.card-flip-hint-icon {
+  color: var(--wafa-red);
+  font-size: 17px;
+  line-height: 1;
+}
 .public-card > p {
   font-size: 12px;
   text-align: center;
@@ -2078,16 +2104,19 @@ summary {
 @keyframes card-peek {
   0%,
   100% {
-    transform: perspective(1200px) rotateY(0) translateX(0);
+    transform: perspective(1200px) rotateY(0) rotateZ(0) translateX(0);
   }
   24% {
-    transform: perspective(1200px) rotateY(-2deg) translateX(2px);
+    transform: perspective(1200px) rotateY(-3.5deg) rotateZ(-0.5deg)
+      translateX(2px);
   }
   48% {
-    transform: perspective(1200px) rotateY(1.5deg) translateX(-2px);
+    transform: perspective(1200px) rotateY(2.5deg) rotateZ(0.35deg)
+      translateX(-2px);
   }
   70% {
-    transform: perspective(1200px) rotateY(-0.7deg) translateX(1px);
+    transform: perspective(1200px) rotateY(-1deg) rotateZ(-0.15deg)
+      translateX(1px);
   }
 }
 @keyframes wafa-spin {
@@ -2241,6 +2270,17 @@ summary {
   }
 }
 @media (max-width: 600px) {
+  .card-flip-shell {
+    margin-bottom: 30px;
+  }
+  .card-flip-hint {
+    top: auto;
+    bottom: -22px;
+    right: 10px;
+    padding: 5px 9px;
+    font-size: 12px;
+    transform: none;
+  }
   .review-metrics {
     grid-template-columns: 1fr;
   }
