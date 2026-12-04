@@ -1152,6 +1152,7 @@ nav a.active {
 }
 .card-flip-shell {
   position: relative;
+  perspective: 1200px;
 }
 .card-flip-hint {
   position: absolute;
@@ -2082,13 +2083,14 @@ summary {
   font-size: 13px;
 }
 .card-flip-face {
-  animation: card-turn 0.35s ease-out;
+  animation: card-turn 0.4s ease-out;
   transform-origin: center;
 }
 .card-flip-front {
   border-radius: 21px;
   cursor: pointer;
-  animation: card-peek 1.15s ease-out 0.35s both;
+  transform-style: preserve-3d;
+  animation: card-peek 4.6s ease-in-out 0.5s infinite;
   transition:
     transform 180ms ease,
     box-shadow 180ms ease;
@@ -2103,20 +2105,12 @@ summary {
 }
 @keyframes card-peek {
   0%,
+  12%,
   100% {
-    transform: perspective(1200px) rotateY(0) rotateZ(0) translateX(0);
+    transform: perspective(1000px) rotateY(0) translateX(0);
   }
-  24% {
-    transform: perspective(1200px) rotateY(-3.5deg) rotateZ(-0.5deg)
-      translateX(2px);
-  }
-  48% {
-    transform: perspective(1200px) rotateY(2.5deg) rotateZ(0.35deg)
-      translateX(-2px);
-  }
-  70% {
-    transform: perspective(1200px) rotateY(-1deg) rotateZ(-0.15deg)
-      translateX(1px);
+  6% {
+    transform: perspective(1000px) rotateY(-8deg) translateX(2px);
   }
 }
 @keyframes wafa-spin {
@@ -2261,21 +2255,20 @@ summary {
 }
 @keyframes card-turn {
   from {
-    transform: perspective(1200px) rotateY(70deg);
-    opacity: 0.3;
+    transform: perspective(1000px) rotateY(12deg) translateX(4px);
+    opacity: 0.92;
   }
   to {
-    transform: perspective(1200px) rotateY(0);
+    transform: perspective(1000px) rotateY(0) translateX(0);
     opacity: 1;
   }
 }
 @media (max-width: 600px) {
   .card-flip-shell {
-    margin-bottom: 30px;
+    margin-bottom: 50px;
   }
   .card-flip-hint {
-    top: auto;
-    bottom: -22px;
+    top: calc(100% + 8px);
     right: 10px;
     padding: 5px 9px;
     font-size: 12px;
