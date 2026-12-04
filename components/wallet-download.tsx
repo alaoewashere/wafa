@@ -16,10 +16,10 @@ export function WalletDownload({
   const selectedLanguage = language || lang;
   const googleButton =
     selectedLanguage === "ar"
-      ? "/brand/google-wallet/ar_add_to_google_wallet_wallet-button.png"
+      ? "/brand/google-wallet/ar_add_to_google_wallet_add-wallet-badge.svg"
       : selectedLanguage === "tr"
-        ? "/brand/google-wallet/tr_add_to_google_wallet_wallet-button.png"
-        : "/brand/google-wallet/enUS_add_to_google_wallet_wallet-button.png";
+        ? "/brand/google-wallet/tr_add_to_google_wallet_add-wallet-badge.svg"
+        : "/brand/google-wallet/enUS_add_to_google_wallet_add-wallet-badge.svg";
   return (
     <div className="wallet-download">
       {!language && (
