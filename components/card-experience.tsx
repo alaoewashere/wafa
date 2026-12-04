@@ -1,5 +1,11 @@
 "use client";
-import { useActionState, useLayoutEffect, useRef, useState } from "react";
+import {
+  useActionState,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
 import { submitReview, openMaps } from "@/app/actions";
 import { useLanguage } from "./language";
 import { WalletDownload } from "./wallet-download";
@@ -135,7 +141,71 @@ export function CardExperience({
   const [back, setBack] = useState(false);
   const [frontStackHeight, setFrontStackHeight] = useState<number>();
   const frontFace = useRef<HTMLDivElement>(null);
+  const flipStage = useRef<HTMLDivElement>(null);
+  const hintAnimation = useRef<Animation | null>(null);
+  const hintPlayed = useRef(false);
   const turnLabel = t(back ? "أعدها" : "اقلبني");
+
+  const flipCard = () => {
+    if (!back) hintPlayed.current = true;
+    const stage = flipStage.current;
+    const animation = hintAnimation.current;
+    if (!back && stage && animation?.playState === "running") {
+      const currentTransform = getComputedStyle(stage).transform;
+      stage.style.transform = currentTransform;
+      animation.cancel();
+      hintAnimation.current = null;
+      setBack(true);
+      requestAnimationFrame(() => stage.style.removeProperty("transform"));
+      return;
+    }
+    setBack((current) => !current);
+  };
+
+  useEffect(() => {
+    if (!chosen || back || hintPlayed.current) return;
+    const motionPreference = window.matchMedia(
+      "(prefers-reduced-motion: reduce)",
+    );
+    if (motionPreference.matches) return;
+
+    const stage = flipStage.current;
+    if (!stage?.animate) return;
+
+    const timer = window.setTimeout(() => {
+      if (motionPreference.matches || back || !flipStage.current) return;
+      hintPlayed.current = true;
+      const animation = stage.animate(
+        [
+          {
+            transform: "rotateY(0deg)",
+            easing: "cubic-bezier(0.22, 0.68, 0.2, 1)",
+          },
+          {
+            transform: "rotateY(45deg)",
+            easing: "cubic-bezier(0.22, 0.68, 0.2, 1)",
+          },
+          { transform: "rotateY(0deg)" },
+        ],
+        { duration: 760, fill: "none" },
+      );
+      hintAnimation.current = animation;
+      animation.onfinish = () => {
+        if (hintAnimation.current === animation) hintAnimation.current = null;
+      };
+    }, 800);
+
+    const stopHintForReducedMotion = () => {
+      if (!motionPreference.matches) return;
+      hintAnimation.current?.cancel();
+      hintAnimation.current = null;
+    };
+    motionPreference.addEventListener("change", stopHintForReducedMotion);
+    return () => {
+      window.clearTimeout(timer);
+      motionPreference.removeEventListener("change", stopHintForReducedMotion);
+    };
+  }, [back, chosen]);
 
   useLayoutEffect(() => {
     if (back || !frontFace.current) return;
@@ -196,6 +266,7 @@ export function CardExperience({
         <div
           className={`card-flip-stage${back ? " is-back" : ""}`}
           id="customer-card-flip-stage"
+          ref={flipStage}
         >
           <div
             className="card-flip-face card-flip-front"
@@ -208,14 +279,14 @@ export function CardExperience({
             aria-controls="customer-card-back"
             aria-hidden={back}
             inert={back}
-            onClick={back ? undefined : () => setBack(true)}
+            onClick={back ? undefined : flipCard}
             onKeyDown={
               back
                 ? undefined
                 : (event) => {
                     if (event.key === "Enter" || event.key === " ") {
                       event.preventDefault();
-                      setBack(true);
+                      flipCard();
                     }
                   }
             }
@@ -246,7 +317,7 @@ export function CardExperience({
           }
           aria-controls="customer-card-flip-stage"
           aria-pressed={back}
-          onClick={() => setBack((current) => !current)}
+          onClick={flipCard}
         >
           <span className="card-flip-hint-label" data-label={turnLabel}>
             {turnLabel}
