@@ -211,9 +211,24 @@ export function CardExperience({
         </select>
       </div>
       <div
-        className="card-flip-face"
+        className={`card-flip-face${back ? "" : " card-flip-front"}`}
         key={back ? "back" : "front"}
         ref={frontFace}
+        role={back ? undefined : "button"}
+        tabIndex={back ? undefined : 0}
+        aria-label={back ? undefined : t("اعرض ظهر البطاقة")}
+        aria-expanded={back ? undefined : false}
+        onClick={back ? undefined : () => setBack(true)}
+        onKeyDown={
+          back
+            ? undefined
+            : (event) => {
+                if (event.key === "Enter" || event.key === " ") {
+                  event.preventDefault();
+                  setBack(true);
+                }
+              }
+        }
         style={back && frontHeight ? { height: frontHeight } : undefined}
       >
         {back ? (
@@ -226,6 +241,7 @@ export function CardExperience({
       </div>
       {back ? (
         <button
+          type="button"
           className="secondary full review-return"
           onClick={() => setBack(false)}
         >
@@ -233,12 +249,6 @@ export function CardExperience({
         </button>
       ) : (
         <>
-          <button
-            className="secondary full review-toggle"
-            onClick={() => setBack(true)}
-          >
-            ↻ {t("قيّم تجربتك")}
-          </button>
           <p>{t("احفظ رابط البطاقة في المفضلة. لا تشاركه مع الآخرين.")}</p>
           {(wallet || googleWallet) && (
             <WalletDownload

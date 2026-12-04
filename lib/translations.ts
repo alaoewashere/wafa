@@ -65,9 +65,9 @@ export const translations: Record<string, { en: string; tr: string }> = {
     en: "Thank you for your feedback!",
     tr: "Görüşünüz için teşekkürler!",
   },
-  "قيّم تجربتك": {
-    en: "Rate your experience",
-    tr: "Deneyiminizi değerlendirin",
+  "اعرض ظهر البطاقة": {
+    en: "Show the back of the card",
+    tr: "Kartın arka yüzünü göster",
   },
   "العودة إلى بطاقتي": { en: "Back to my card", tr: "Kartıma dön" },
   "العودة إلى لوحة التحكم": {

@@ -2055,12 +2055,40 @@ summary {
   color: #ffaaa7;
   font-size: 13px;
 }
-.review-toggle {
-  margin-top: 20px;
-}
 .card-flip-face {
   animation: card-turn 0.35s ease-out;
   transform-origin: center;
+}
+.card-flip-front {
+  border-radius: 21px;
+  cursor: pointer;
+  animation: card-peek 1.15s ease-out 0.35s both;
+  transition:
+    transform 180ms ease,
+    box-shadow 180ms ease;
+}
+.card-flip-front:hover {
+  transform: translateY(-2px) scale(1.004);
+  box-shadow: 0 12px 22px #0002;
+}
+.card-flip-front:focus-visible {
+  outline: 3px solid var(--wafa-red);
+  outline-offset: 4px;
+}
+@keyframes card-peek {
+  0%,
+  100% {
+    transform: perspective(1200px) rotateY(0) translateX(0);
+  }
+  24% {
+    transform: perspective(1200px) rotateY(-2deg) translateX(2px);
+  }
+  48% {
+    transform: perspective(1200px) rotateY(1.5deg) translateX(-2px);
+  }
+  70% {
+    transform: perspective(1200px) rotateY(-0.7deg) translateX(1px);
+  }
 }
 @keyframes wafa-spin {
   to {
@@ -2225,7 +2253,11 @@ summary {
 }
 @media (prefers-reduced-motion: reduce) {
   .review-cat,
-  .card-flip-face {
+  .card-flip-face,
+  .card-flip-front {
     animation: none;
+  }
+  .card-flip-front {
+    transition: none;
   }
 }
