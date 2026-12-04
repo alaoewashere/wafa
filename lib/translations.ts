@@ -61,6 +61,14 @@ export const translations: Record<string, { en: string; tr: string }> = {
     en: "Would you like to review",
     tr: "Deneyiminizi değerlendirmek ister misiniz:",
   },
+  "وصل تقييمك، وشكراً على زيارتك ومشاركتك ويانا!": {
+    en: "Your rating is in—thanks for visiting and sharing it with us!",
+    tr: "Puanınız bize ulaştı—ziyaretiniz ve görüşünüz için teşekkürler!",
+  },
+  "شكراً على تقييمك!": {
+    en: "Thanks for your rating!",
+    tr: "Puanınız için teşekkürler!",
+  },
   "شكراً على رأيك!": {
     en: "Thank you for your feedback!",
     tr: "Görüşünüz için teşekkürler!",

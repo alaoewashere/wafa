@@ -33,23 +33,31 @@ function MapsStep({
 }) {
   const { t } = useLanguage();
   const [state, action, pending] = useActionState(openMaps, {});
+  const [acknowledged, setAcknowledged] = useState(false);
+  const showAcknowledgement = acknowledged && (pending || !state.error);
   return (
     <>
       <img className="review-cat celebrate" src="/brand/wafa-cat.webp" alt="" />
       <h2>{t("شكراً على رأيك!")}</h2>
       {available && (
         <>
-          <p>
-            {t("تحب تقيّم تجربتك في")} <strong>{shop}</strong>؟
+          <p role={showAcknowledgement ? "status" : undefined}>
+            {showAcknowledgement ? (
+              t("وصل تقييمك، وشكراً على زيارتك ومشاركتك ويانا!")
+            ) : (
+              <>
+                {t("تحب تقيّم تجربتك في")} <strong>{shop}</strong>؟
+              </>
+            )}
           </p>
-          <form action={action}>
+          <form action={action} onSubmit={() => setAcknowledged(true)}>
             <input type="hidden" name="token" value={token} />
-            <button
-              disabled={pending}
-              aria-busy={pending}
-              className="primary full"
-            >
-              {t("افتح المحل على Google")}
+            <button disabled={pending} className="primary full">
+              {t(
+                showAcknowledgement
+                  ? "شكراً على تقييمك!"
+                  : "افتح المحل على Google",
+              )}
             </button>
             {state.error && <p role="alert">{t(state.error)}</p>}
           </form>
