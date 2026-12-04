@@ -199,8 +199,8 @@ export function CardExperience({
     let repeatTimer: number | undefined;
     const initialTimer = window.setTimeout(() => {
       playHint();
-      repeatTimer = window.setInterval(playHint, 2600);
-    }, 800);
+      repeatTimer = window.setInterval(playHint, 10000);
+    }, 3000);
 
     const stopHintForReducedMotion = () => {
       if (!motionPreference.matches) return;
