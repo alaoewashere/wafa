@@ -4,8 +4,7 @@ export const DEFAULT_WALLET_SUGGESTION_TEXT = {
   tr: "Salona yakınsınız. Damga kartınızı açın.",
 } as const;
 
-export type WalletSuggestionLocale =
-  keyof typeof DEFAULT_WALLET_SUGGESTION_TEXT;
+export type WalletSuggestionLocale = keyof typeof DEFAULT_WALLET_SUGGESTION_TEXT;
 
 export type WalletSuggestionSettings = {
   wallet_suggestion_enabled?: boolean | null;
@@ -19,7 +18,7 @@ export type WalletSuggestionSettings = {
 export function validWalletCoordinates(
   latitude: unknown,
   longitude: unknown,
-): boolean {
+): latitude is number | string {
   const parse = (value: unknown) => {
     if (typeof value === "number") return value;
     if (
@@ -60,17 +59,13 @@ export function walletLocationForPass(
     return null;
   }
 
+  const latitude = Number(settings.wallet_suggestion_latitude);
+  const longitude = Number(settings.wallet_suggestion_longitude);
   const candidate = settings[`wallet_suggestion_text_${locale}`]?.trim();
   const relevantText =
     candidate && candidate.length <= 120
       ? candidate
       : DEFAULT_WALLET_SUGGESTION_TEXT[locale];
 
-  return [
-    {
-      latitude: Number(settings.wallet_suggestion_latitude),
-      longitude: Number(settings.wallet_suggestion_longitude),
-      relevantText,
-    },
-  ];
+  return [{ latitude, longitude, relevantText }];
 }

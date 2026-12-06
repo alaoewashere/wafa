@@ -5,6 +5,8 @@ export type Shop = {
   slug: string;
   timezone: string;
   cooldown_minutes: number;
+  reward_stamps: number;
+  stamp_icon?: import("@/lib/stamp-icons").StampIconKey | null;
   google_maps_url?: string | null;
 };
 export type Branch = {

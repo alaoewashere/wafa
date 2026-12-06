@@ -6,6 +6,7 @@ import { PKPass } from "passkit-generator";
 import sharp from "sharp";
 import { walletArtwork } from "./wallet-art";
 import { certificatePem, privateKeyPem } from "./wallet-pem";
+import { rewardRuleText, visitsRemainingMessage } from "./loyalty-progress";
 import {
   walletLocationForPass,
   type WalletSuggestionSettings,
@@ -39,6 +40,7 @@ export type WalletCard = WalletSuggestionSettings & {
   customer_id: string;
   name: string;
   stamps: number;
+  reward_stamps: number;
   version: number;
   shop_name: string;
   shop_name_en?: string;
@@ -71,8 +73,6 @@ export async function buildPass(card: WalletCard, language: string = "ar") {
       customer: "الزبون",
       shop: "المحل",
       reward: "المكافأة",
-      ready: "مكافأتك جاهزة",
-      rule: "خمس حلاقات، والسادسة هدية",
       scan: "امسح لإضافة ختم",
     },
     en: {
@@ -81,8 +81,6 @@ export async function buildPass(card: WalletCard, language: string = "ar") {
       customer: "Customer",
       shop: "Shop",
       reward: "Reward",
-      ready: "Your reward is ready",
-      rule: "Five haircuts, the sixth is free",
       scan: "Scan to add a stamp",
     },
     tr: {
@@ -91,15 +89,13 @@ export async function buildPass(card: WalletCard, language: string = "ar") {
       customer: "Müşteri",
       shop: "İşletme",
       reward: "Ödül",
-      ready: "Ödülünüz hazır",
-      rule: "Beş saç kesimi, altıncısı hediye",
       scan: "Damga eklemek için tarayın",
     },
   }[lang];
   const locations = walletLocationForPass(card, lang);
   if (!walletReady()) throw new Error("Wallet signing is not configured");
   const artwork = await readFile(
-    join(process.cwd(), "public/brand/wafa-cat.webp"),
+    join(process.cwd(), "public/brand/wafa-wallet-icon.svg"),
   );
   const icon = await sharp(artwork)
     .resize(58, 58, { fit: "contain", background: "#131313" })
@@ -113,7 +109,7 @@ export async function buildPass(card: WalletCard, language: string = "ar") {
     {
       "icon.png": icon,
       "icon@2x.png": icon2x,
-      ...(await walletArtwork(card.stamps, lang === "ar")),
+      ...(await walletArtwork(card.stamps, card.reward_stamps, lang === "ar")),
       "pass.json": Buffer.from(
         JSON.stringify({
           formatVersion: 1,
@@ -130,7 +126,22 @@ export async function buildPass(card: WalletCard, language: string = "ar") {
           labelColor: "rgb(218, 217, 212)",
           storeCard: {
             headerFields: [
-              { key: "stamps", label: text.stamps, value: `${card.stamps}/5` },
+              {
+                key: "stamps",
+                label: text.stamps,
+                value: `${card.stamps}/${card.reward_stamps}`,
+              },
+            ],
+            primaryFields: [
+              {
+                key: "reward_progress",
+                label: text.reward,
+                value: visitsRemainingMessage(
+                  card.stamps,
+                  card.reward_stamps,
+                  lang,
+                ),
+              },
             ],
             secondaryFields: [
               { key: "customer", label: text.customer, value: card.name },
@@ -149,7 +160,7 @@ export async function buildPass(card: WalletCard, language: string = "ar") {
               {
                 key: "reward",
                 label: text.reward,
-                value: card.stamps === 5 ? text.ready : text.rule,
+                value: rewardRuleText(card.reward_stamps, lang),
               },
             ],
           },
@@ -195,24 +206,7 @@ export function authorized(request: Request, token: string) {
   );
 }
 export async function notifyWallet(customerId: string) {
-  if (!walletReady()) return;
-  const client = admin();
-  const { data: registrations, error: registrationError } = await client
-    .from("wallet_registrations")
-    .select("device_id")
-    .eq("customer_id", customerId);
-  if (registrationError) throw registrationError;
-  if (!registrations?.length) return;
-  const { data: devices, error: deviceError } = await client
-    .from("wallet_devices")
-    .select("device_id,push_token")
-    .in(
-      "device_id",
-      registrations.map((r) => r.device_id),
-    );
-  if (deviceError) throw deviceError;
-  if (!devices?.length) return;
-  await pushWalletDevices(devices);
+  return notifyWalletCustomers([customerId]);
 }
 
 export async function notifyWalletShop(shopId: string) {
@@ -230,8 +224,12 @@ export async function notifyWalletShop(shopId: string) {
     customerIds.push(...(data ?? []).map((row) => row.id));
     if ((data?.length ?? 0) < 1000) break;
   }
-  if (!customerIds.length) return;
+  await notifyWalletCustomers(customerIds);
+}
 
+async function notifyWalletCustomers(customerIds: string[]) {
+  if (!walletReady() || customerIds.length === 0) return;
+  const client = admin();
   const deviceIds = new Set<string>();
   for (let offset = 0; offset < customerIds.length; offset += 500) {
     const { data, error } = await client
@@ -239,25 +237,19 @@ export async function notifyWalletShop(shopId: string) {
       .select("device_id")
       .in("customer_id", customerIds.slice(offset, offset + 500));
     if (error) throw error;
-    for (const registration of data ?? [])
-      deviceIds.add(registration.device_id);
+    for (const registration of data ?? []) deviceIds.add(registration.device_id);
   }
-  const allDeviceIds = [...deviceIds];
+  const registeredDevices = [...deviceIds];
+  if (!registeredDevices.length) return;
   const devices: Array<{ device_id: string; push_token: string }> = [];
-  for (let offset = 0; offset < allDeviceIds.length; offset += 500) {
+  for (let offset = 0; offset < registeredDevices.length; offset += 500) {
     const { data, error } = await client
       .from("wallet_devices")
       .select("device_id,push_token")
-      .in("device_id", allDeviceIds.slice(offset, offset + 500));
+      .in("device_id", registeredDevices.slice(offset, offset + 500));
     if (error) throw error;
     devices.push(...(data ?? []));
   }
-  await pushWalletDevices(devices);
-}
-
-async function pushWalletDevices(
-  devices: Array<{ device_id: string; push_token: string }>,
-) {
   if (!devices.length) return;
   const session = connect("https://api.push.apple.com", {
     cert: certificatePem(

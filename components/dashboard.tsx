@@ -19,6 +19,9 @@ import { AddCustomer, SettingsForm, QRTools, LoyaltyControls } from "./forms";
 import { dayKey, displayTime, weekCounts, qualifyingEvents } from "@/lib/time";
 import type { Customer, StampEvent, Workspace } from "@/lib/types";
 import QRCode from "qrcode";
+import { rewardRuleText, visitsRemainingMessage } from "@/lib/loyalty-progress";
+import { resolveStampIconKey } from "@/lib/stamp-icons";
+import { StampSymbol } from "./stamp-symbol";
 export const navigation = [
   ["", "نظرة عامة", LayoutGrid],
   ["customers", "الزبائن", Users],
@@ -160,16 +163,21 @@ export async function LoyaltyCard({
   name,
   shop,
   stamps,
+  rewardStamps,
+  stampIconKey = "scissors",
   children,
   languageCookie = "wafa-language",
 }: {
   name: string;
   shop: string;
   stamps: number;
+  rewardStamps: number;
+  stampIconKey?: string | null;
   children?: React.ReactNode;
   languageCookie?: string;
 }) {
   const { t, lang } = await getI18n(languageCookie);
+  const stampSymbolKey = resolveStampIconKey(stampIconKey);
   return (
     <div className="loyalty-card">
       <div className="card-top">
@@ -185,18 +193,42 @@ export async function LoyaltyCard({
       </div>
       <div
         className="stamps"
-        aria-label={lang === "ar" ? `${stamps} من 5 أختام` : `${stamps}/5`}
+        aria-label={
+          lang === "ar"
+            ? `${stamps} من ${rewardStamps} أختام`
+            : `${stamps}/${rewardStamps}`
+        }
       >
-        {Array.from({ length: 5 }, (_, i) => (
-          <span key={i} className={i < stamps ? "filled" : ""}>
-            {i === 4 && stamps < 5 ? <Gift /> : <Scissors />}
+        {Array.from({ length: rewardStamps }, (_, i) => (
+          <span
+            key={i}
+            className={i < stamps ? "filled" : ""}
+            data-stamp-icon={
+              i === rewardStamps - 1 && stamps < rewardStamps
+                ? undefined
+                : stampSymbolKey
+            }
+            data-stamp-gift-slot={
+              i === rewardStamps - 1 && stamps < rewardStamps ? "true" : undefined
+            }
+          >
+            {i === rewardStamps - 1 && stamps < rewardStamps ? (
+              <Gift />
+            ) : (
+              <StampSymbol iconKey={stampSymbolKey} />
+            )}
           </span>
         ))}
       </div>
       <div className="card-rule">
-        <small>{t("٥ حلاقات، والسادسة هدية")}</small>
-        <b dir="ltr">{stamps} / 5</b>
+        <small>{rewardRuleText(rewardStamps, lang)}</small>
+        <b dir="ltr">
+          {stamps} / {rewardStamps}
+        </b>
       </div>
+      <p className="card-progress-message">
+        {visitsRemainingMessage(stamps, rewardStamps, lang)}
+      </p>
       {children}
     </div>
   );
@@ -270,7 +302,11 @@ export async function Overview({ w }: { w: Workspace }) {
       ).length,
       Scissors,
     ],
-    [t("مكافآت جاهزة"), w.customers.filter((c) => c.stamps === 5).length, Gift],
+    [
+      t("مكافآت جاهزة"),
+      w.customers.filter((c) => c.stamps >= w.shop.reward_stamps).length,
+      Gift,
+    ],
     [
       t("مكافآت استُخدمت"),
       w.events.filter((e) => e.kind === "redeem").length,
@@ -353,6 +389,8 @@ export async function Overview({ w }: { w: Workspace }) {
                 name={c.name}
                 shop={lang === "ar" ? w.shop.name_ar : w.shop.name_en}
                 stamps={c.stamps}
+                rewardStamps={w.shop.reward_stamps}
+                stampIconKey={w.shop.stamp_icon}
               />
               <Link
                 className="button secondary full"
@@ -395,7 +433,7 @@ export async function CustomerList({
   const { t, lang } = await getI18n();
   const customers = w.customers.filter(
     (c) =>
-      (!ready || c.stamps === 5) &&
+      (!ready || c.stamps >= w.shop.reward_stamps) &&
       (c.name.includes(query) || c.phone?.includes(query)),
   );
   return (
@@ -443,10 +481,12 @@ export async function CustomerList({
                 <strong data-no-translate>{c.name}</strong>
                 <small>{t("بطاقة ولاء رقمية")}</small>
               </div>
-              {c.stamps === 5 ? (
+              {c.stamps >= w.shop.reward_stamps ? (
                 <span className="badge">{t("مكافأة جاهزة")}</span>
               ) : (
-                <b dir="ltr">{c.stamps} / 5</b>
+                <b dir="ltr">
+                  {c.stamps} / {w.shop.reward_stamps}
+                </b>
               )}
             </Link>
           ))
@@ -497,15 +537,9 @@ export async function Details({
             <Scissors />
             <div>
               <strong>
-                {c.stamps === 5
-                  ? t("المكافأة جاهزة")
-                  : lang === "ar"
-                    ? `باقي ${5 - c.stamps} للمكافأة`
-                    : lang === "tr"
-                      ? `Ödüle ${5 - c.stamps} damga kaldı`
-                      : `${5 - c.stamps} stamps to your reward`}
+                {visitsRemainingMessage(c.stamps, w.shop.reward_stamps, lang)}
               </strong>
-              <p>{t("بعد ٥ أختام، الحلاقة السادسة هدية.")}</p>
+              <p>{rewardRuleText(w.shop.reward_stamps, lang)}</p>
             </div>
           </div>
           <LoyaltyControls
@@ -513,6 +547,7 @@ export async function Details({
             customer={c}
             cooldown={w.shop.cooldown_minutes}
             timezone={w.shop.timezone}
+            rewardStamps={w.shop.reward_stamps}
           />
           <h2 className="divider">{t("سجل الزبون")}</h2>
           <Activity
@@ -526,6 +561,8 @@ export async function Details({
             name={c.name}
             shop={lang === "ar" ? w.shop.name_ar : w.shop.name_en}
             stamps={c.stamps}
+            rewardStamps={w.shop.reward_stamps}
+            stampIconKey={w.shop.stamp_icon}
           >
             <div className="qr-inset">
               <QR value={process.env.APP_URL + "/s/" + token} />
@@ -539,12 +576,12 @@ export async function Details({
 }
 export async function Rewards({ w }: { w: Workspace }) {
   const { t, lang } = await getI18n();
-  const ready = w.customers.filter((c) => c.stamps === 5);
+  const ready = w.customers.filter((c) => c.stamps >= w.shop.reward_stamps);
   return (
     <>
       <Heading
         title={t("المكافآت")}
-        subtitle={t("خمس حلاقات مدفوعة، والحلاقة السادسة هدية.")}
+        subtitle={rewardRuleText(w.shop.reward_stamps, lang)}
       />
       <div className="columns">
         <section className="panel">
@@ -564,6 +601,7 @@ export async function Rewards({ w }: { w: Workspace }) {
                   customer={c}
                   cooldown={w.shop.cooldown_minutes}
                   timezone={w.shop.timezone}
+                  rewardStamps={w.shop.reward_stamps}
                 />
               </div>
             ))

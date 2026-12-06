@@ -97,6 +97,7 @@ export function VisitCalendar({
   day,
   today,
   owner,
+  rewardStamps,
 }: {
   visits: Visit[];
   customers: Customer[];
@@ -104,6 +105,7 @@ export function VisitCalendar({
   day: string;
   today: string;
   owner: boolean;
+  rewardStamps: number;
 }) {
   const { t, lang } = useLanguage();
   const locale = lang === "ar" ? "ar" : lang === "tr" ? "tr-TR" : "en-GB";
@@ -211,7 +213,9 @@ export function VisitCalendar({
                     <span>
                       {t(v.stamped_event ? "تم الختم" : "بانتظار الختم")}
                     </span>
-                    <span dir="ltr">{c?.stamps ?? 0} / 5</span>
+                    <span dir="ltr">
+                      {c?.stamps ?? 0} / {rewardStamps}
+                    </span>
                   </li>
                 );
               })}

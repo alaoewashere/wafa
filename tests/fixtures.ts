@@ -30,6 +30,8 @@ export function fixture(): Workspace {
       slug: "a".repeat(32),
       timezone: "Europe/Istanbul",
       cooldown_minutes: 2880,
+      reward_stamps: 5,
+      stamp_icon: "scissors",
     },
     branch: { id: branch, shop_id: shop, name: "المنصور" },
     role: "owner",

@@ -51,10 +51,10 @@ export default async function Scan({
         <p>{lang === "ar" ? shop.name_ar : shop.name_en}</p>
         <div className="scan-count" dir="ltr">
           {c.stamps}
-          <span> / 5</span>
+          <span> / {shop.reward_stamps}</span>
         </div>
         <p>
-          {c.stamps === 5
+          {c.stamps >= shop.reward_stamps
             ? t("المكافأة جاهزة للاستبدال")
             : t("كل زيارة تقرّبهم من الهدية.")}
         </p>
@@ -67,6 +67,7 @@ export default async function Scan({
           key={c.version}
           customer={c}
           cooldown={shop.cooldown_minutes}
+          rewardStamps={shop.reward_stamps}
           timezone={shop.timezone}
         />
       </section>

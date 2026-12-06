@@ -100,6 +100,7 @@ export default async function Dashboard({
           day={day}
           today={today}
           owner={w.role === "owner"}
+          rewardStamps={w.shop.reward_stamps}
         />
         <details open={!!search.q || search.ready === "1"}>
           <summary>

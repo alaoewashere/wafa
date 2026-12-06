@@ -12,6 +12,7 @@ import { db } from "@/lib/supabase";
 import { verifiedUser, workspaceFor } from "@/lib/workspace";
 import type { ActionState } from "@/lib/types";
 import { DEFAULT_WALLET_SUGGESTION_TEXT } from "@/lib/wallet-suggestions";
+import { STAMP_ICON_KEYS } from "@/lib/stamp-icons";
 const name = z.string().trim().min(1).max(100);
 const timeZone = z.enum(["Europe/Istanbul", "Asia/Riyadh", "UTC"]);
 const fields = z.object({
@@ -20,6 +21,7 @@ const fields = z.object({
   branch: name,
   zone: timeZone,
 });
+const setupFields = fields.extend({ stamp_icon: z.enum(STAMP_ICON_KEYS) });
 const walletSuggestionSchema = z
   .object({
     wallet_suggestion_enabled: z.boolean(),
@@ -56,7 +58,8 @@ function parseWalletSuggestion(form: FormData) {
     return value === null ? fallback : String(value);
   };
   return walletSuggestionSchema.safeParse({
-    wallet_suggestion_enabled: form.get("wallet_suggestion_enabled") === "true",
+    wallet_suggestion_enabled:
+      form.get("wallet_suggestion_enabled") === "true",
     wallet_suggestion_latitude: coordinate("wallet_suggestion_latitude"),
     wallet_suggestion_longitude: coordinate("wallet_suggestion_longitude"),
     wallet_suggestion_text_ar: message(
@@ -119,18 +122,21 @@ export async function setup(
   _: ActionState,
   form: FormData,
 ): Promise<ActionState> {
-  const parsed = fields.safeParse(Object.fromEntries(form));
+  const parsed = setupFields.safeParse(Object.fromEntries(form));
   if (!parsed.success)
     return { error: "أكمل الحقول الأربعة واختر منطقة زمنية صالحة." };
   const walletSuggestion = parseWalletSuggestion(form);
   if (!walletSuggestion.success)
     return {
-      error: "تحقق من إحداثيات الفرع ورسائل اقتراح Wallet باللغات الثلاث.",
+      error:
+        "تحقق من إحداثيات الفرع ورسائل اقتراح Wallet باللغات الثلاث.",
     };
   const { client } = await verifiedUser();
-  const { error } = await client.rpc("setup_workspace_wallet", {
-    ...parsed.data,
+  const { stamp_icon, ...workspaceFields } = parsed.data;
+  const { error } = await client.rpc("setup_workspace_wallet_stamp_icon", {
+    ...workspaceFields,
     ...walletSuggestion.data,
+    icon_key: stamp_icon,
   });
   if (error)
     return {
@@ -178,7 +184,8 @@ export async function settings(
   const walletSuggestion = parseWalletSuggestion(form);
   if (!walletSuggestion.success)
     return {
-      error: "تحقق من إحداثيات الفرع ورسائل اقتراح Wallet باللغات الثلاث.",
+      error:
+        "تحقق من إحداثيات الفرع ورسائل اقتراح Wallet باللغات الثلاث.",
     };
   const w = await workspaceFor(false, false);
   const client = await db();
@@ -200,14 +207,10 @@ export async function settings(
   const suggestionChanged = changedKeys.some((key) => {
     const previous = w.branch[key];
     const next = walletSuggestion.data[key];
-    if (
-      key === "wallet_suggestion_latitude" ||
-      key === "wallet_suggestion_longitude"
-    ) {
+    if (key === "wallet_suggestion_latitude" || key === "wallet_suggestion_longitude") {
       return (previous == null ? null : Number(previous)) !== next;
     }
-    if (key === "wallet_suggestion_enabled")
-      return (previous ?? false) !== next;
+    if (key === "wallet_suggestion_enabled") return (previous ?? false) !== next;
     if (key === "wallet_suggestion_text_ar")
       return (previous ?? DEFAULT_WALLET_SUGGESTION_TEXT.ar) !== next;
     if (key === "wallet_suggestion_text_en")
@@ -219,9 +222,7 @@ export async function settings(
       try {
         await notifyWalletShop(w.shop.id);
       } catch {
-        console.error(
-          "Wallet notification failed after location suggestion update",
-        );
+        console.error("Wallet notification failed after location suggestion update");
       }
     });
   revalidatePath("/dashboard");

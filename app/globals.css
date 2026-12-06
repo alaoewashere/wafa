@@ -840,7 +840,9 @@ nav a.active {
   margin: 10px 0;
 }
 .stamps > span {
-  width: 20%;
+  width: auto;
+  flex: 1 1 0;
+  min-width: 0;
   aspect-ratio: 1;
   display: flex;
   align-items: center;
@@ -855,7 +857,7 @@ nav a.active {
   border: 0;
 }
 .stamps svg {
-  width: 24px;
+  width: clamp(13px, 4vw, 24px);
 }
 .card-rule {
   display: flex;
@@ -866,6 +868,14 @@ nav a.active {
 .card-rule small {
   color: #eee;
   font-size: 10px;
+}
+.card-progress-message {
+  margin: 8px 0 10px;
+  color: #dad9d4;
+  font-size: 12px;
+  line-height: 1.45;
+  text-align: center;
+  text-wrap: balance;
 }
 .page-heading {
   display: flex;
@@ -1795,7 +1805,7 @@ nav a.active {
   margin: 8px 0 12px;
 }
 .setup-card {
-  width: 460px;
+  width: min(1160px, 100%);
   padding-bottom: 36px;
 }
 .setup-logo {
@@ -1826,6 +1836,181 @@ nav a.active {
   }
   .language {
     left: 20px;
+  }
+}
+
+.stamp-icon-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 0.92fr) minmax(0, 1.08fr);
+  align-items: start;
+  gap: clamp(18px, 2.5vw, 32px);
+  margin-block: 28px 8px;
+}
+
+.stamp-icon-picker {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.stamp-icon-picker legend,
+.stamp-icon-preview h2 {
+  margin: 0;
+  color: #131313;
+  font-size: 19px;
+  font-weight: 750;
+  line-height: 1.35;
+}
+
+.stamp-icon-picker .field-hint {
+  margin: 7px 0 16px;
+  color: #55544f;
+  font-size: 13px;
+}
+
+.stamp-icon-options {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 9px;
+}
+
+.stamp-icon-option {
+  min-width: 0;
+  min-height: 104px;
+  position: relative;
+  display: flex;
+  align-items: stretch;
+  justify-content: center;
+  padding: 9px 5px;
+  border: 1px solid var(--border, #e2e1de);
+  border-radius: 14px;
+  background: #fff;
+  color: #131313;
+  cursor: pointer;
+  text-align: center;
+  transition:
+    border-color 140ms ease,
+    background-color 140ms ease;
+}
+
+.stamp-icon-option.is-selected {
+  border: 2px solid var(--red, #e63d3a);
+  padding: 8px 4px;
+  background: #fff9f8;
+}
+
+.stamp-icon-option input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+  opacity: 0;
+}
+
+.stamp-icon-option:has(input:focus-visible) {
+  outline: 3px solid #131313;
+  outline-offset: 3px;
+}
+
+.stamp-icon-option-content {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 550;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+
+.stamp-icon-option-content svg {
+  flex: 0 0 auto;
+}
+
+.stamp-icon-option.is-selected .stamp-icon-option-content {
+  font-weight: 750;
+}
+
+.stamp-icon-selected {
+  position: absolute;
+  top: 5px;
+  inset-inline-end: 5px;
+  display: grid;
+  width: 21px;
+  height: 21px;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--red, #e63d3a);
+  color: #fff;
+  pointer-events: none;
+}
+
+.stamp-icon-preview {
+  min-width: 0;
+}
+
+.stamp-icon-preview-card {
+  margin-top: 12px;
+}
+
+.stamp-icon-preview-card .stamps > span {
+  aspect-ratio: 1;
+}
+
+.stamp-icon-preview-card .card-person strong {
+  font-size: 17px;
+}
+
+.stamp-icon-preview-card .card-person small {
+  display: block;
+  font-size: 12px;
+}
+
+@media (max-width: 760px) {
+  .setup-card {
+    width: 100%;
+  }
+
+  .stamp-icon-layout {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 22px;
+    margin-top: 24px;
+  }
+
+  .stamp-icon-option {
+    min-height: 94px;
+  }
+
+  .stamp-icon-option-content {
+    gap: 6px;
+    font-size: 12px;
+  }
+}
+
+@media (max-width: 350px) {
+  .stamp-icon-options {
+    gap: 6px;
+  }
+
+  .stamp-icon-option {
+    min-height: 88px;
+    padding-inline: 3px;
+  }
+
+  .stamp-icon-option.is-selected {
+    padding-inline: 2px;
+  }
+
+  .stamp-icon-option-content {
+    font-size: 11px;
   }
 }
 

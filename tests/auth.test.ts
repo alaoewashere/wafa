@@ -3,10 +3,14 @@ const mocks = vi.hoisted(() => ({
   signInWithPassword: vi.fn(),
   signUp: vi.fn(),
   signOut: vi.fn(),
+  rpc: vi.fn(),
 }));
-vi.mock("@/lib/supabase", () => ({ db: async () => ({ auth: mocks }) }));
+vi.mock("@/lib/supabase", () => ({
+  db: async () => ({ auth: mocks, rpc: mocks.rpc }),
+}));
 vi.mock("@/lib/workspace", () => ({
-  verifiedUser: vi.fn(),
+  verifiedUser: async () => ({ client: { rpc: mocks.rpc } }),
+  workspaceFor: vi.fn(),
   workspace: vi.fn(),
 }));
 vi.mock("next/navigation", () => ({
@@ -16,7 +20,7 @@ vi.mock("next/navigation", () => ({
 }));
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 vi.mock("next/headers", () => ({ cookies: vi.fn() }));
-import { authenticate } from "../app/actions";
+import { authenticate, setup } from "../app/actions";
 function form(next = "/dashboard") {
   const f = new FormData();
   f.set("email", "synthetic@example.invalid");
@@ -31,6 +35,7 @@ beforeEach(() => {
     data: { user: null },
   });
   mocks.signUp.mockResolvedValue({ error: null, data: { session: null } });
+  mocks.rpc.mockResolvedValue({ error: null });
 });
 it("incorrect password never routes to setup or dashboard and does not attach an account", async () => {
   const result = await authenticate({}, form());
@@ -72,4 +77,71 @@ it("camera return path survives login while external redirects are rejected", as
   await expect(
     authenticate({}, form("https://example.invalid")),
   ).rejects.toThrow("REDIRECT /dashboard");
+});
+
+function workspaceForm({
+  enabled = false,
+  latitude = "",
+  longitude = "",
+  stampIcon = "scissors",
+} = {}) {
+  const f = new FormData();
+  f.set("en", "Atlas Barbers");
+  f.set("ar", "حلاقة أطلس");
+  f.set("branch", "Central");
+  f.set("zone", "Europe/Istanbul");
+  f.set("stamp_icon", stampIcon);
+  if (enabled) f.set("wallet_suggestion_enabled", "true");
+  if (latitude) f.set("wallet_suggestion_latitude", latitude);
+  if (longitude) f.set("wallet_suggestion_longitude", longitude);
+  return f;
+}
+
+it("workspace setup sends the chosen stamp icon and opt-in details to the atomic setup action", async () => {
+  const f = workspaceForm({
+    enabled: true,
+    latitude: "41.0082",
+    longitude: "28.9784",
+  });
+  f.set("wallet_suggestion_text_ar", "نص عربي للفرع");
+  f.set("wallet_suggestion_text_en", "A short English suggestion");
+  f.set("wallet_suggestion_text_tr", "Kısa Türkçe öneri");
+  await expect(setup({}, f)).rejects.toThrow("REDIRECT /dashboard");
+  expect(mocks.rpc).toHaveBeenCalledWith("setup_workspace_wallet_stamp_icon", {
+    en: "Atlas Barbers",
+    ar: "حلاقة أطلس",
+    branch: "Central",
+    zone: "Europe/Istanbul",
+    wallet_suggestion_enabled: true,
+    wallet_suggestion_latitude: 41.0082,
+    wallet_suggestion_longitude: 28.9784,
+    wallet_suggestion_text_ar: "نص عربي للفرع",
+    wallet_suggestion_text_en: "A short English suggestion",
+    wallet_suggestion_text_tr: "Kısa Türkçe öneri",
+    icon_key: "scissors",
+  });
+});
+
+it("workspace setup passes a selected coffee icon", async () => {
+  const f = workspaceForm({ stampIcon: "coffee" });
+  await expect(setup({}, f)).rejects.toThrow("REDIRECT /dashboard");
+  expect(mocks.rpc).toHaveBeenCalledWith(
+    "setup_workspace_wallet_stamp_icon",
+    expect.objectContaining({ icon_key: "coffee" }),
+  );
+});
+
+it("workspace setup rejects unknown stamp icon keys before calling the database", async () => {
+  const result = await setup({}, workspaceForm({ stampIcon: "skull" }));
+  expect(result).toHaveProperty("error");
+  expect(mocks.rpc).not.toHaveBeenCalled();
+});
+
+it("workspace setup rejects an opted-in branch without valid coordinates", async () => {
+  const result = await setup(
+    {},
+    workspaceForm({ enabled: true, latitude: "91", longitude: "28.9784" }),
+  );
+  expect(result).toHaveProperty("error");
+  expect(mocks.rpc).not.toHaveBeenCalled();
 });

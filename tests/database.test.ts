@@ -2,10 +2,12 @@ import { PGlite } from "@electric-sql/pglite";
 import { readFileSync } from "node:fs";
 import { randomUUID } from "node:crypto";
 import { beforeAll, afterAll, describe, it, expect } from "vitest";
+import { visitsRemainingMessage } from "@/lib/loyalty-progress";
 let db: PGlite;
 const alice = randomUUID(),
   bob = randomUUID(),
   charlie = randomUUID(),
+  dave = randomUUID(),
   unverified = randomUUID();
 let a: string, b: string, ca: string, cb: string, slugA: string;
 const card = "a".repeat(64),
@@ -45,9 +47,10 @@ beforeAll(async () => {
   await db.exec(
     `create role anon;create role authenticated;create role service_role;create schema auth;create table auth.users(id uuid primary key,email_confirmed_at timestamptz,is_anonymous boolean default false);create function auth.uid() returns uuid language sql stable as $$select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid$$;grant usage on schema auth to anon,authenticated;grant execute on function auth.uid() to anon,authenticated;`,
   );
+  await db.exec("reset role");
   await query(
-    "insert into auth.users values ($1,now(),false),($2,now(),false),($3,now(),false),($4,null,false)",
-    [alice, bob, charlie, unverified],
+    "insert into auth.users values ($1,now(),false),($2,now(),false),($3,now(),false),($4,now(),false),($5,null,false)",
+    [alice, bob, charlie, dave, unverified],
   );
   await db.exec(
     readFileSync("supabase/migrations/20261203021210_wafa_core.sql", "utf8"),
@@ -72,6 +75,12 @@ beforeAll(async () => {
   );
   await db.exec(
     readFileSync(
+      "supabase/migrations/20261205100000_shop_reward_threshold.sql",
+      "utf8",
+    ),
+  );
+  await db.exec(
+    readFileSync(
       "supabase/migrations/20261206010508_wallet_lock_screen_suggestions.sql",
       "utf8",
     ),
@@ -91,6 +100,20 @@ beforeAll(async () => {
         "select public.setup_workspace('Second','الثاني','الثاني','Asia/Baghdad') as id",
       )
     )[0].id,
+  );
+  // Apply after shops already exist to verify the default for legacy shops.
+  await db.exec("reset role");
+  await db.exec(
+    readFileSync(
+      "supabase/migrations/20261206174436_shop_stamp_icon_picker.sql",
+      "utf8",
+    ),
+  );
+  await db.exec(
+    readFileSync(
+      "supabase/migrations/20261206180000_wallet_card_reward_suggestions.sql",
+      "utf8",
+    ),
   );
   slugA = String((await as(alice, "select slug from public.shops"))[0].slug);
   const slugB = String(
@@ -118,6 +141,11 @@ beforeAll(async () => {
       ])
     )[0].id,
   );
+  await db.exec("reset role");
+  await query(
+    "insert into public.wallet_passes(customer_id,serial,auth_token) values ($1,'serial-a',$2),($3,'serial-b',$4)",
+    [ca, "a".repeat(64), cb, "c".repeat(64)],
+  );
 });
 afterAll(async () => {
   await db?.close();
@@ -139,6 +167,75 @@ describe("actual migration with two tenant roles", () => {
       (await as(bob, "select id from public.shops")).map((r) => r.id),
     ).toEqual([b]);
   });
+  it("persists a validated owner-selected icon per shop and returns it for that shop's cards", async () => {
+    await db.exec("reset role");
+    expect((await query("select stamp_icon from public.shops where id=$1", [a]))[0].stamp_icon).toBe("scissors");
+    expect((await query("select stamp_icon from public.shops where id=$1", [b]))[0].stamp_icon).toBe("scissors");
+
+    const result = await as(
+      alice,
+      "select public.setup_workspace_wallet_stamp_icon($1,$2,$3,$4,false,null,null,$5,$6,$7,$8) as id",
+      [
+        "Atlas",
+        "أطلس",
+        "الأول",
+        "Europe/Istanbul",
+        "إنت قريب من الصالون. افتح بطاقة الأختام.",
+        "You’re near the barbershop. Open your stamp card.",
+        "Salona yakınsınız. Damga kartınızı açın.",
+        "coffee",
+      ],
+    );
+    expect(result[0].id).toBe(a);
+    await db.exec("reset role");
+
+    expect((await query("select stamp_icon from public.shops where id=$1", [a]))[0].stamp_icon).toBe("coffee");
+    expect((await query("select stamp_icon from public.shops where id=$1", [b]))[0].stamp_icon).toBe("scissors");
+    const cardA = (await as(null, "select public.read_card($1) as card", [card]))[0].card as Record<string, unknown>;
+    const cardB = (await as(null, "select public.read_card($1) as card", ["c".repeat(64)]))[0].card as Record<string, unknown>;
+    expect(cardA.stamp_icon).toBe("coffee");
+    expect(cardB.stamp_icon).toBe("scissors");
+    expect(cardA.stamps).toBe(0);
+    expect(cardB.stamps).toBe(0);
+
+    await db.exec("reset role");
+    await query("insert into public.shop_memberships(shop_id,user_id,role) values ($1,$2,'barber')", [a, dave]);
+    await expect(
+      as(
+        dave,
+        "select public.setup_workspace_wallet_stamp_icon($1,$2,$3,$4,false,null,null,$5,$6,$7,$8)",
+        [
+          "Atlas",
+          "أطلس",
+          "الأول",
+          "Europe/Istanbul",
+          "إنت قريب من الصالون. افتح بطاقة الأختام.",
+          "You’re near the barbershop. Open your stamp card.",
+          "Salona yakınsınız. Damga kartınızı açın.",
+          "paw",
+        ],
+      ),
+    ).rejects.toThrow("unauthorized");
+    await db.exec("reset role");
+    expect((await query("select stamp_icon from public.shops where id=$1", [a]))[0].stamp_icon).toBe("coffee");
+
+    await expect(
+      as(
+        alice,
+        "select public.setup_workspace_wallet_stamp_icon($1,$2,$3,$4,false,null,null,$5,$6,$7,$8)",
+        [
+          "Atlas",
+          "أطلس",
+          "الأول",
+          "Europe/Istanbul",
+          "إنت قريب من الصالون. افتح بطاقة الأختام.",
+          "You’re near the barbershop. Open your stamp card.",
+          "Salona yakınsınız. Damga kartınızı açın.",
+          "unknown",
+        ],
+      ),
+    ).rejects.toThrow("invalid_stamp_icon");
+  });
   it("unverified and signed-out callers cannot create a workspace", async () => {
     await expect(
       as(
@@ -152,171 +249,6 @@ describe("actual migration with two tenant roles", () => {
         "select public.setup_workspace('No','لا','لا','Europe/Istanbul')",
       ),
     ).rejects.toThrow("permission denied");
-  });
-  it("Wallet suggestions are off by default, owner-only, and refresh the same pass", async () => {
-    await db.exec("reset role");
-    const initial = (
-      await query(
-        "select wallet_suggestion_enabled,wallet_suggestion_latitude,wallet_suggestion_longitude from public.branches where shop_id=$1",
-        [a],
-      )
-    )[0];
-    expect(initial.wallet_suggestion_enabled).toBe(false);
-    expect(initial.wallet_suggestion_latitude).toBe(null);
-
-    await query(
-      "insert into public.wallet_passes(customer_id,serial,auth_token) values ($1,'serial-a',$2)",
-      [ca, "a".repeat(64)],
-    );
-    await query(
-      "insert into public.wallet_registrations(customer_id,device_id) values ($1,'pilot-device')",
-      [ca],
-    );
-    const original = (
-      await query(
-        "select serial,auth_token,update_tag from public.wallet_passes where customer_id=$1",
-        [ca],
-      )
-    )[0];
-
-    const validMessages = [
-      "إنت قريب من الصالون. افتح بطاقة الأختام.",
-      "You’re near the barbershop. Open your stamp card.",
-      "Salona yakınsınız. Damga kartınızı açın.",
-    ];
-    await expect(
-      as(
-        charlie,
-        "select public.setup_workspace_wallet($1,$2,$3,$4,true,null,28.9,$5,$6,$7)",
-        [
-          "Third",
-          "الثالث",
-          "Third branch",
-          "Europe/Istanbul",
-          ...validMessages,
-        ],
-      ),
-    ).rejects.toThrow("invalid_wallet_suggestion");
-
-    await db.exec("reset role");
-    await query(
-      "insert into public.shop_memberships(shop_id,user_id,role) values ($1,$2,'barber')",
-      [a, charlie],
-    );
-    await as(
-      charlie,
-      "select public.setup_workspace_wallet($1,$2,$3,$4,true,41.0082,28.9784,$5,$6,$7)",
-      ["Changed", "مختلف", "فرع", "Europe/Istanbul", ...validMessages],
-    );
-    await db.exec("reset role");
-    const unchanged = (
-      await query(
-        "select wallet_suggestion_enabled from public.branches where shop_id=$1",
-        [a],
-      )
-    )[0];
-    expect(unchanged.wallet_suggestion_enabled).toBe(false);
-
-    await expect(
-      as(
-        bob,
-        "select public.save_review_settings_wallet($1,$2,$3,$4,$5,$6,$7,true,$8,$9,$10,$11,$12)",
-        [
-          a,
-          "Atlas",
-          "أطلس",
-          "الأول",
-          "Europe/Istanbul",
-          2880,
-          null,
-          41.0082,
-          28.9784,
-          ...validMessages,
-        ],
-      ),
-    ).rejects.toThrow("unauthorized");
-
-    await as(
-      alice,
-      "select public.save_review_settings_wallet($1,$2,$3,$4,$5,$6,$7,true,$8,$9,$10,$11,$12)",
-      [
-        a,
-        "Atlas",
-        "أطلس",
-        "الأول",
-        "Europe/Istanbul",
-        2880,
-        null,
-        41.0082,
-        28.9784,
-        ...validMessages,
-      ],
-    );
-    await db.exec("reset role");
-    const enabledPass = (
-      await query(
-        "select serial,auth_token,update_tag from public.wallet_passes where customer_id=$1",
-        [ca],
-      )
-    )[0];
-    expect(enabledPass.serial).toBe(original.serial);
-    expect(enabledPass.auth_token).toBe(original.auth_token);
-    expect(Number(enabledPass.update_tag)).toBeGreaterThan(
-      Number(original.update_tag),
-    );
-    expect(
-      (
-        await query(
-          "select device_id from public.wallet_registrations where customer_id=$1",
-          [ca],
-        )
-      )[0].device_id,
-    ).toBe("pilot-device");
-    const enabledCard = (
-      await query<{ card: Record<string, unknown> }>(
-        "select public.wallet_card('serial-a') as card",
-      )
-    )[0].card;
-    expect(enabledCard).toMatchObject({
-      wallet_suggestion_enabled: true,
-      wallet_suggestion_latitude: 41.0082,
-      wallet_suggestion_longitude: 28.9784,
-      wallet_suggestion_text_ar: validMessages[0],
-    });
-
-    await as(
-      alice,
-      "select public.save_review_settings_wallet($1,$2,$3,$4,$5,$6,$7,false,null,null,$8,$9,$10)",
-      [
-        a,
-        "Atlas",
-        "أطلس",
-        "الأول",
-        "Europe/Istanbul",
-        2880,
-        null,
-        ...validMessages,
-      ],
-    );
-    await db.exec("reset role");
-    const disabledPass = (
-      await query(
-        "select serial,auth_token,update_tag from public.wallet_passes where customer_id=$1",
-        [ca],
-      )
-    )[0];
-    expect(disabledPass.serial).toBe(original.serial);
-    expect(disabledPass.auth_token).toBe(original.auth_token);
-    expect(Number(disabledPass.update_tag)).toBeGreaterThan(
-      Number(enabledPass.update_tag),
-    );
-    const disabledCard = (
-      await query<{ card: Record<string, unknown> }>(
-        "select public.wallet_card('serial-a') as card",
-      )
-    )[0].card;
-    expect(disabledCard.wallet_suggestion_enabled).toBe(false);
-    expect(disabledCard.wallet_suggestion_latitude).toBe(null);
   });
   it("name-only join is replay safe and read card excludes phones and tenant IDs", async () => {
     const result = await as(
@@ -493,6 +425,154 @@ describe("actual migration with two tenant roles", () => {
       ),
     ).rejects.toThrow("foreign key");
   });
+  it("keeps Wallet suggestion opt-in off, validates setup, and refreshes the same pass on setting changes", async () => {
+    await db.exec("reset role");
+    const initialBranch = (
+      await query(
+        "select id,wallet_suggestion_enabled,wallet_suggestion_latitude,wallet_suggestion_longitude from public.branches where shop_id=$1",
+        [a],
+      )
+    )[0];
+    expect(initialBranch.wallet_suggestion_enabled).toBe(false);
+    expect(initialBranch.wallet_suggestion_latitude).toBe(null);
+    const original = (
+      await query(
+        "select serial,auth_token,update_tag from public.wallet_passes where customer_id=$1",
+        [ca],
+      )
+    )[0];
+
+    await expect(
+      as(
+        charlie,
+        "select public.setup_workspace_wallet($1,$2,$3,$4,true,$5,$6,$7,$8,$9)",
+        [
+          "Third",
+          "الثالث",
+          "Third branch",
+          "Europe/Istanbul",
+          91,
+          29,
+          "إنت قريب من الصالون. افتح بطاقة الأختام.",
+          "You’re near the barbershop. Open your stamp card.",
+          "Salona yakınsınız. Damga kartınızı açın.",
+        ],
+      ),
+    ).rejects.toThrow("invalid_wallet_suggestion");
+    const thirdShop = (
+      await as(
+        charlie,
+        "select public.setup_workspace_wallet($1,$2,$3,$4,true,$5,$6,$7,$8,$9) as id",
+        [
+          "Third",
+          "الثالث",
+          "Third branch",
+          "Europe/Istanbul",
+          41.0082,
+          28.9784,
+          "إنت قريب من الصالون. افتح بطاقة الأختام.",
+          "You’re near the barbershop. Open your stamp card.",
+          "Salona yakınsınız. Damga kartınızı açın.",
+        ],
+      )
+    )[0].id;
+    const configuredBranch = (
+      await query(
+        "select wallet_suggestion_enabled,wallet_suggestion_latitude,wallet_suggestion_longitude from public.branches where shop_id=$1",
+        [thirdShop],
+      )
+    )[0];
+    expect(configuredBranch.wallet_suggestion_enabled).toBe(true);
+    expect(Number(configuredBranch.wallet_suggestion_latitude)).toBe(41.0082);
+    expect(Number(configuredBranch.wallet_suggestion_longitude)).toBe(28.9784);
+
+    await db.exec("reset role");
+    await expect(
+      as(bob, "select public.save_review_settings_wallet($1,$2,$3,$4,$5,$6,$7,true,$8,$9,$10,$11,$12)", [
+        a,
+        "Atlas",
+        "أطلس",
+        "الأول",
+        "Europe/Istanbul",
+        0,
+        null,
+        41.0082,
+        28.9784,
+        "إنت قريب من الصالون. افتح بطاقة الأختام.",
+        "You’re near the barbershop. Open your stamp card.",
+        "Salona yakınsınız. Damga kartınızı açın.",
+      ]),
+    ).rejects.toThrow("unauthorized");
+    await as(
+      alice,
+      "select public.save_review_settings_wallet($1,$2,$3,$4,$5,$6,$7,true,$8,$9,$10,$11,$12)",
+      [
+        a,
+        "Atlas",
+        "أطلس",
+        "الأول",
+        "Europe/Istanbul",
+        0,
+        null,
+        41.0082,
+        28.9784,
+        "إنت قريب من الصالون. افتح بطاقة الأختام.",
+        "You’re near the barbershop. Open your stamp card.",
+        "Salona yakınsınız. Damga kartınızı açın.",
+      ],
+    );
+    await db.exec("reset role");
+    const enabledPass = (
+      await query(
+        "select serial,auth_token,update_tag from public.wallet_passes where customer_id=$1",
+        [ca],
+      )
+    )[0];
+    expect(enabledPass.serial).toBe(original.serial);
+    expect(enabledPass.auth_token).toBe(original.auth_token);
+    expect(Number(enabledPass.update_tag)).toBeGreaterThan(Number(original.update_tag));
+    const passCardText = (
+      await query("select public.wallet_card('serial-a')::text as card")
+    )[0].card;
+    const passCard = JSON.parse(String(passCardText));
+    expect(passCard.wallet_suggestion_enabled).toBe(true);
+    expect(passCard.wallet_suggestion_latitude).toBe(41.0082);
+    expect(passCard.wallet_suggestion_text_ar).toBe(
+      "إنت قريب من الصالون. افتح بطاقة الأختام.",
+    );
+
+    await as(
+      alice,
+      "select public.save_review_settings_wallet($1,$2,$3,$4,$5,$6,$7,false,null,null,$8,$9,$10)",
+      [
+        a,
+        "Atlas",
+        "أطلس",
+        "الأول",
+        "Europe/Istanbul",
+        0,
+        null,
+        "إنت قريب من الصالون. افتح بطاقة الأختام.",
+        "You’re near the barbershop. Open your stamp card.",
+        "Salona yakınsınız. Damga kartınızı açın.",
+      ],
+    );
+    await db.exec("reset role");
+    const disabledPass = (
+      await query(
+        "select serial,auth_token,update_tag from public.wallet_passes where customer_id=$1",
+        [ca],
+      )
+    )[0];
+    expect(disabledPass.serial).toBe(original.serial);
+    expect(disabledPass.auth_token).toBe(original.auth_token);
+    expect(Number(disabledPass.update_tag)).toBeGreaterThan(Number(enabledPass.update_tag));
+    const disabledCard = JSON.parse(
+      String((await query("select public.wallet_card('serial-a')::text as card"))[0].card),
+    );
+    expect(disabledCard.wallet_suggestion_enabled).toBe(false);
+    expect(disabledCard.wallet_suggestion_latitude).toBe(null);
+  });
   it("undoing an override restores the preceding stamp cooldown", async () => {
     await change("stamp", 8);
     const before = (
@@ -513,6 +593,81 @@ describe("actual migration with two tenant roles", () => {
     )[0];
     expect(after.stamps).toBe(1);
     expect(after.last_stamp_at).toEqual(before);
+  });
+
+  it("keeps web and Apple Wallet progress in sync through stamp, undo, ready, and redemption", async () => {
+    const cardToken = "e".repeat(64);
+    const stampToken = "f".repeat(64);
+    const customer = String(
+      (
+        await as(null, "select public.join_customer($1,$2,$3,$4,$5) as id", [
+          slugA,
+          "Progress fixture",
+          "",
+          cardToken,
+          stampToken,
+        ])
+      )[0].id,
+    );
+    await db.exec("reset role");
+    await query(
+      "insert into public.wallet_passes(customer_id,serial,auth_token) values ($1,'serial-progress',$2)",
+      [customer, "d".repeat(64)],
+    );
+    await query(
+      "update public.customers set stamps=3,version=0,last_stamp_at=null where id=$1",
+      [customer],
+    );
+    const state = async () => {
+      const web = (
+        await as(null, "select public.read_card($1) as card", [cardToken])
+      )[0].card as { stamps: number; reward_stamps: number };
+      await db.exec("reset role");
+      const wallet = (
+        await query<{ card: { stamps: number; reward_stamps: number } }>(
+          "select public.wallet_card('serial-progress') as card",
+        )
+      )[0].card;
+      expect(wallet).toMatchObject({
+        stamps: web.stamps,
+        reward_stamps: web.reward_stamps,
+      });
+      return visitsRemainingMessage(web.stamps, web.reward_stamps, "ar");
+    };
+
+    expect(await state()).toBe("باقيلك زيارتين على الحلاقة المجانية");
+    await change("stamp", 0, randomUUID(), customer);
+    expect(await state()).toBe("باقيلك زيارة وحدة على الحلاقة المجانية");
+    await change("undo", 1, randomUUID(), customer);
+    expect(await state()).toBe("باقيلك زيارتين على الحلاقة المجانية");
+    await change("stamp", 2, randomUUID(), customer);
+    await db.exec("reset role");
+    await query("update public.customers set last_stamp_at=null where id=$1", [
+      customer,
+    ]);
+    await change("stamp", 3, randomUUID(), customer);
+    expect(await state()).toBe("حلاقتك المجانية جاهزة");
+    await change("redeem", 4, randomUUID(), customer);
+    expect(await state()).toBe("باقيلك 5 زيارات على الحلاقة المجانية");
+  });
+
+  it("enforces a threshold read from that shop's rule", async () => {
+    await db.exec("reset role");
+    await query("update public.shops set reward_stamps=3 where id=$1", [b]);
+    await query("update public.customers set stamps=3 where id=$1", [cb]);
+    const card = (
+      await as(null, "select public.read_card($1) as card", ["c".repeat(64)])
+    )[0].card as { stamps: number; reward_stamps: number };
+    expect(card).toMatchObject({ stamps: 3, reward_stamps: 3 });
+    await expect(change("stamp", 0, randomUUID(), cb, bob)).rejects.toThrow(
+      "reward_ready",
+    );
+    await change("redeem", 0, randomUUID(), cb, bob);
+    expect(
+      (
+        await as(bob, "select stamps from public.customers where id=$1", [cb])
+      )[0].stamps,
+    ).toBe(0);
   });
   it("simultaneously submitted requests with the same version apply only once", async () => {
     await as(

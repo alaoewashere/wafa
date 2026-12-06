@@ -33,8 +33,14 @@ const loadWorkspace = cache(
     if (!members?.length) redirect("/onboarding/workspace");
     const selected = (await cookies()).get("wafa-workspace")?.value;
     const member = members.find((m) => m.shop_id === selected) ?? members[0];
-    const [shop, branch, customers, events] = await Promise.all([
-      client.from("shops").select("*").eq("id", member.shop_id).single(),
+    const shop = await client
+      .from("shops")
+      .select("*")
+      .eq("id", member.shop_id)
+      .single();
+    if (shop.error)
+      throw Error("تعذّر تحميل بيانات المحل. تحقق من إعداد قاعدة البيانات.");
+    const [branch, customers, events] = await Promise.all([
       client
         .from("branches")
         .select("*")
@@ -56,7 +62,7 @@ const loadWorkspace = cache(
                 .from("customers")
                 .select("*")
                 .eq("shop_id", member.shop_id)
-                .eq("stamps", 5)
+                .gte("stamps", shop.data.reward_stamps)
                 .order("created_at", { ascending: false })
             : Promise.resolve({ data: [], error: null }),
       includeEvents || recentEvents > 0
@@ -71,7 +77,7 @@ const loadWorkspace = cache(
           : allRows(client, "stamp_events", member.shop_id)
         : Promise.resolve({ data: [], error: null }),
     ]);
-    if ([shop, branch, customers, events].some((r) => r.error))
+    if ([branch, customers, events].some((r) => r.error))
       throw Error("تعذّر تحميل البيانات. حاول مجدداً.");
     return {
       shop: shop.data,

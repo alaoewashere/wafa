@@ -9,8 +9,10 @@ import {
   addCustomer,
   loyalty,
 } from "@/app/actions";
-import type { ActionState, Branch, Shop, Customer } from "@/lib/types";
+import type { ActionState, Shop, Customer } from "@/lib/types";
+import type { Branch } from "@/lib/types";
 import { DEFAULT_WALLET_SUGGESTION_TEXT } from "@/lib/wallet-suggestions";
+import { StampIconPicker } from "./stamp-icon-picker";
 import * as Dialog from "@radix-ui/react-dialog";
 import { X } from "lucide-react";
 const copy = {
@@ -249,7 +251,10 @@ export function AuthForm({
           </>
         ) : (
           <>
-            <WorkspaceFields t={authCopy} />
+            <div className="setup-workspace-fields">
+              <WorkspaceFields t={authCopy} />
+            </div>
+            <StampIconPicker />
             <WalletSuggestionFields />
           </>
         )}
@@ -495,7 +500,10 @@ function WalletSuggestionFields({
           name="wallet_suggestion_text_ar"
           maxLength={120}
           required={enabled}
-          defaultValue={initialTextAr ?? DEFAULT_WALLET_SUGGESTION_TEXT.ar}
+          disabled={!enabled}
+          defaultValue={
+            initialTextAr ?? DEFAULT_WALLET_SUGGESTION_TEXT.ar
+          }
           dir="rtl"
         />
         <FieldInput
@@ -503,7 +511,10 @@ function WalletSuggestionFields({
           name="wallet_suggestion_text_en"
           maxLength={120}
           required={enabled}
-          defaultValue={initialTextEn ?? DEFAULT_WALLET_SUGGESTION_TEXT.en}
+          disabled={!enabled}
+          defaultValue={
+            initialTextEn ?? DEFAULT_WALLET_SUGGESTION_TEXT.en
+          }
           dir="ltr"
         />
         <FieldInput
@@ -511,7 +522,10 @@ function WalletSuggestionFields({
           name="wallet_suggestion_text_tr"
           maxLength={120}
           required={enabled}
-          defaultValue={initialTextTr ?? DEFAULT_WALLET_SUGGESTION_TEXT.tr}
+          disabled={!enabled}
+          defaultValue={
+            initialTextTr ?? DEFAULT_WALLET_SUGGESTION_TEXT.tr
+          }
           dir="ltr"
         />
       </div>
@@ -620,10 +634,12 @@ export function Modal({
 export function LoyaltyControls({
   customer,
   cooldown,
+  rewardStamps,
   timezone,
 }: {
   customer: Customer;
   cooldown: number;
+  rewardStamps: number;
   timezone: string;
 }) {
   const { t, lang: locale } = useLanguage();
@@ -633,7 +649,7 @@ export function LoyaltyControls({
   const waiting = next && next > new Date();
   return (
     <div className="loyalty-controls">
-      {waiting && customer.stamps < 5 && (
+      {waiting && customer.stamps < rewardStamps && (
         <p>
           {t("الختم التالي:")}{" "}
           {new Intl.DateTimeFormat(locale, {
@@ -643,7 +659,7 @@ export function LoyaltyControls({
           }).format(next)}
         </p>
       )}
-      {customer.stamps === 5 ? (
+      {customer.stamps >= rewardStamps ? (
         <Modal
           title={t("تأكيد استبدال المكافأة")}
           trigger={t("استبدال المكافأة")}

@@ -1,5 +1,8 @@
 import { db } from "@/lib/supabase";
-import { createGoogleWalletSaveUrl, googleWalletReady } from "@/lib/google-wallet";
+import {
+  createGoogleWalletSaveUrl,
+  googleWalletReady,
+} from "@/lib/google-wallet";
 
 export const runtime = "nodejs";
 
@@ -13,8 +16,7 @@ export async function GET(
   { params }: { params: Promise<{ token: string }> },
 ) {
   const { token } = await params;
-  if (!/^[a-f0-9]{64}$/.test(token))
-    return new Response(null, { status: 404 });
+  if (!/^[a-f0-9]{64}$/.test(token)) return new Response(null, { status: 404 });
   if (!googleWalletReady())
     return new Response("Google Wallet unavailable", {
       status: 503,
@@ -24,6 +26,7 @@ export async function GET(
   const client = await db();
   const { data, error } = await client.rpc("read_card", { token });
   const stamps = Number(data?.stamps);
+  const rewardStamps = Number(data?.reward_stamps);
   if (
     error ||
     !data?.wallet_serial ||
@@ -31,7 +34,9 @@ export async function GET(
     typeof data.shop_name !== "string" ||
     typeof data.stamp_token !== "string" ||
     !Number.isSafeInteger(stamps) ||
-    stamps < 0
+    stamps < 0 ||
+    !Number.isSafeInteger(rewardStamps) ||
+    rewardStamps < 1
   )
     return new Response(null, { status: 404, headers: privateResponseHeaders });
   try {
@@ -48,6 +53,7 @@ export async function GET(
       serial: data.wallet_serial,
       name: data.name,
       stamps,
+      reward_stamps: rewardStamps,
       shop_name: data.shop_name,
       shop_name_en: context.shop_name_en ?? undefined,
       stamp_token: data.stamp_token,

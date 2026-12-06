@@ -1,9 +1,11 @@
 import { createHash, createSign } from "node:crypto";
+import { rewardRuleText } from "./loyalty-progress";
 
 export type GoogleWalletCard = {
   serial: string;
   name: string;
   stamps: number;
+  reward_stamps: number;
   shop_name: string;
   shop_name_en?: string;
   stamp_token: string;
@@ -24,7 +26,10 @@ const localized = ({ en, tr, ar }: LocalizedCopy) => ({
 });
 
 export function googleWalletClassId(issuerId: string, shopName: string) {
-  const suffix = createHash("sha256").update(shopName).digest("hex").slice(0, 32);
+  const suffix = createHash("sha256")
+    .update(shopName)
+    .digest("hex")
+    .slice(0, 32);
   return issuerId + ".wafa_" + suffix;
 }
 
@@ -41,6 +46,11 @@ export function buildGoogleWalletClass(
 ) {
   const shopName = card.shop_name_en?.trim() || card.shop_name;
   const hasEnglishShopName = Boolean(card.shop_name_en?.trim());
+  const rule = {
+    en: rewardRuleText(card.reward_stamps, "en") + ".",
+    tr: rewardRuleText(card.reward_stamps, "tr") + ".",
+    ar: rewardRuleText(card.reward_stamps, "ar"),
+  };
   return {
     id: googleWalletClassId(issuerId, shopName),
     issuerName: "Wafa",
@@ -82,12 +92,8 @@ export function buildGoogleWalletClass(
           tr: "Ödül",
           ar: "المكافأة",
         }),
-        body: "Five haircuts, the sixth is free.",
-        localizedBody: localized({
-          en: "Five haircuts, the sixth is free.",
-          tr: "Beş saç kesimi, altıncısı hediye.",
-          ar: "بعد خمس حلاقات، الحلاقة السادسة هدية.",
-        }),
+        body: rule.en,
+        localizedBody: localized(rule),
       },
     ],
   };
@@ -98,7 +104,10 @@ export function buildGoogleWalletObject(
   issuerId: string,
   appUrl: string,
 ) {
-  const stamps = Math.max(0, Math.min(5, Math.floor(card.stamps)));
+  const stamps = Math.max(
+    0,
+    Math.min(card.reward_stamps, Math.floor(card.stamps)),
+  );
   return {
     id: googleWalletObjectId(issuerId, card.serial),
     classId: googleWalletClassId(
@@ -114,7 +123,7 @@ export function buildGoogleWalletObject(
         tr: "Damga",
         ar: "أختام",
       }),
-      balance: { string: stamps + "/5" },
+      balance: { string: stamps + "/" + card.reward_stamps },
     },
     barcode: {
       type: "QR_CODE",

@@ -43,6 +43,12 @@ test("auth UI has one entry, no signup page, and four ordered setup fields", asy
     ].map((n) => form.indexOf(n));
     expect(positions.every((p) => p > 0)).toBeTruthy();
     expect(positions).toEqual([...positions].sort((a, b) => a - b));
+    expect(form).toContain('name="wallet_suggestion_enabled"');
+    expect(form).toContain('name="wallet_suggestion_latitude"');
+    expect(form).toContain('name="wallet_suggestion_longitude"');
+    expect(form).toContain('name="wallet_suggestion_text_ar"');
+    expect(form).toContain('name="wallet_suggestion_text_en"');
+    expect(form).toContain('name="wallet_suggestion_text_tr"');
   }
 });
 test("private routes prohibit caching and referrer leakage", async ({
@@ -78,5 +84,67 @@ test("owner screens render selected language on server", async ({
       expect(html).toContain(word);
       expect(html).toContain(`lang="${lang}"`);
     }
+  }
+});
+
+test("stamp icon picker previews the selection, preserves the gift slot, and fits phone widths", async ({
+  page,
+  request,
+}) => {
+  const response = await request.get("/visual-check/setup");
+  test.skip(
+    response.status() !== 200,
+    "requires WAFA_VISUAL_TEST=1 dev server",
+  );
+
+  for (const width of [320, 390, 1360]) {
+    await page.setViewportSize({ width, height: 1100 });
+    await page.context().addCookies([
+      {
+        name: "wafa-language",
+        value: "en",
+        domain: "localhost",
+        path: "/",
+      },
+    ]);
+    await page.goto("/visual-check/setup");
+    const picker = page.locator(".stamp-icon-picker");
+    const preview = page.locator(".stamp-icon-preview");
+    const card = page.getByTestId("stamp-icon-preview");
+
+    await expect(card.locator('[data-stamp-icon="scissors"]')).toHaveCount(4);
+    await expect(card.locator(".card-rule b")).toHaveText("2 / 5");
+    await page.getByText("Coffee", { exact: true }).click();
+    await expect(
+      page.locator('input[name="stamp_icon"][value="coffee"]'),
+    ).toBeChecked();
+    await expect(card.locator('[data-stamp-icon="coffee"]')).toHaveCount(4);
+    await expect(card.locator(".card-rule b")).toHaveText("2 / 5");
+    await expect(
+      card.locator('[data-stamp-gift-slot="true"] svg.lucide-gift'),
+    ).toHaveCount(1);
+    await expect(
+      card.locator('[data-stamp-gift-slot="true"]'),
+    ).not.toHaveAttribute("data-stamp-icon", /.+/);
+
+    const pickerBox = await picker.boundingBox();
+    const previewBox = await preview.boundingBox();
+    expect(pickerBox).not.toBeNull();
+    expect(previewBox).not.toBeNull();
+    if (width <= 760) {
+      expect(previewBox!.y).toBeGreaterThanOrEqual(
+        pickerBox!.y + pickerBox!.height,
+      );
+    } else {
+      expect(Math.abs(previewBox!.y - pickerBox!.y)).toBeLessThan(8);
+      expect(previewBox!.x).toBeGreaterThan(
+        pickerBox!.x + pickerBox!.width - 1,
+      );
+    }
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= window.innerWidth,
+      ),
+    ).toBe(true);
   }
 });

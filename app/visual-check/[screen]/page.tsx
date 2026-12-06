@@ -65,6 +65,8 @@ export default async function Preview({
                 name="Test customer"
                 shop="Synthetic Barber"
                 stamps={2}
+                rewardStamps={w.shop.reward_stamps}
+                stampIconKey={w.shop.stamp_icon}
               />
             </CardExperience>
           </section>
@@ -87,6 +89,7 @@ export default async function Preview({
           day="2026-12-03"
           today="2026-12-03"
           owner={true}
+          rewardStamps={w.shop.reward_stamps}
         />
       );
       break;

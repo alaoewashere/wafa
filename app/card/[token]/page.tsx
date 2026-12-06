@@ -54,6 +54,8 @@ export default async function Card({
               name={data.name}
               shop={shop}
               stamps={data.stamps}
+              rewardStamps={data.reward_stamps}
+              stampIconKey={data.stamp_icon}
               languageCookie="wafa-card-language"
             >
               <div className="qr-inset">
