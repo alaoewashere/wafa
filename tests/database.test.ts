@@ -5,6 +5,7 @@ import { beforeAll, afterAll, describe, it, expect } from "vitest";
 let db: PGlite;
 const alice = randomUUID(),
   bob = randomUUID(),
+  charlie = randomUUID(),
   unverified = randomUUID();
 let a: string, b: string, ca: string, cb: string, slugA: string;
 const card = "a".repeat(64),
@@ -42,11 +43,11 @@ async function change(
 beforeAll(async () => {
   db = new PGlite();
   await db.exec(
-    `create role anon;create role authenticated;create schema auth;create table auth.users(id uuid primary key,email_confirmed_at timestamptz,is_anonymous boolean default false);create function auth.uid() returns uuid language sql stable as $$select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid$$;grant usage on schema auth to anon,authenticated;grant execute on function auth.uid() to anon,authenticated;`,
+    `create role anon;create role authenticated;create role service_role;create schema auth;create table auth.users(id uuid primary key,email_confirmed_at timestamptz,is_anonymous boolean default false);create function auth.uid() returns uuid language sql stable as $$select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid$$;grant usage on schema auth to anon,authenticated;grant execute on function auth.uid() to anon,authenticated;`,
   );
   await query(
-    "insert into auth.users values ($1,now(),false),($2,now(),false),($3,null,false)",
-    [alice, bob, unverified],
+    "insert into auth.users values ($1,now(),false),($2,now(),false),($3,now(),false),($4,null,false)",
+    [alice, bob, charlie, unverified],
   );
   await db.exec(
     readFileSync("supabase/migrations/20261203021210_wafa_core.sql", "utf8"),
@@ -63,6 +64,15 @@ beforeAll(async () => {
   await db.exec(
     readFileSync(
       "supabase/migrations/20261203162915_customer_reviews.sql",
+      "utf8",
+    ),
+  );
+  await db.exec(
+    "create sequence public.wallet_update_tags; create table public.wallet_passes(customer_id uuid primary key references public.customers(id),serial text not null unique,auth_token text not null,update_tag bigint not null default nextval('public.wallet_update_tags')); create function public.wallet_card(serial text) returns jsonb language sql stable security definer set search_path='' as $$select null::jsonb$$;",
+  );
+  await db.exec(
+    readFileSync(
+      "supabase/migrations/20261206010508_wallet_lock_screen_suggestions.sql",
       "utf8",
     ),
   );
@@ -142,6 +152,171 @@ describe("actual migration with two tenant roles", () => {
         "select public.setup_workspace('No','لا','لا','Europe/Istanbul')",
       ),
     ).rejects.toThrow("permission denied");
+  });
+  it("Wallet suggestions are off by default, owner-only, and refresh the same pass", async () => {
+    await db.exec("reset role");
+    const initial = (
+      await query(
+        "select wallet_suggestion_enabled,wallet_suggestion_latitude,wallet_suggestion_longitude from public.branches where shop_id=$1",
+        [a],
+      )
+    )[0];
+    expect(initial.wallet_suggestion_enabled).toBe(false);
+    expect(initial.wallet_suggestion_latitude).toBe(null);
+
+    await query(
+      "insert into public.wallet_passes(customer_id,serial,auth_token) values ($1,'serial-a',$2)",
+      [ca, "a".repeat(64)],
+    );
+    await query(
+      "insert into public.wallet_registrations(customer_id,device_id) values ($1,'pilot-device')",
+      [ca],
+    );
+    const original = (
+      await query(
+        "select serial,auth_token,update_tag from public.wallet_passes where customer_id=$1",
+        [ca],
+      )
+    )[0];
+
+    const validMessages = [
+      "إنت قريب من الصالون. افتح بطاقة الأختام.",
+      "You’re near the barbershop. Open your stamp card.",
+      "Salona yakınsınız. Damga kartınızı açın.",
+    ];
+    await expect(
+      as(
+        charlie,
+        "select public.setup_workspace_wallet($1,$2,$3,$4,true,null,28.9,$5,$6,$7)",
+        [
+          "Third",
+          "الثالث",
+          "Third branch",
+          "Europe/Istanbul",
+          ...validMessages,
+        ],
+      ),
+    ).rejects.toThrow("invalid_wallet_suggestion");
+
+    await db.exec("reset role");
+    await query(
+      "insert into public.shop_memberships(shop_id,user_id,role) values ($1,$2,'barber')",
+      [a, charlie],
+    );
+    await as(
+      charlie,
+      "select public.setup_workspace_wallet($1,$2,$3,$4,true,41.0082,28.9784,$5,$6,$7)",
+      ["Changed", "مختلف", "فرع", "Europe/Istanbul", ...validMessages],
+    );
+    await db.exec("reset role");
+    const unchanged = (
+      await query(
+        "select wallet_suggestion_enabled from public.branches where shop_id=$1",
+        [a],
+      )
+    )[0];
+    expect(unchanged.wallet_suggestion_enabled).toBe(false);
+
+    await expect(
+      as(
+        bob,
+        "select public.save_review_settings_wallet($1,$2,$3,$4,$5,$6,$7,true,$8,$9,$10,$11,$12)",
+        [
+          a,
+          "Atlas",
+          "أطلس",
+          "الأول",
+          "Europe/Istanbul",
+          2880,
+          null,
+          41.0082,
+          28.9784,
+          ...validMessages,
+        ],
+      ),
+    ).rejects.toThrow("unauthorized");
+
+    await as(
+      alice,
+      "select public.save_review_settings_wallet($1,$2,$3,$4,$5,$6,$7,true,$8,$9,$10,$11,$12)",
+      [
+        a,
+        "Atlas",
+        "أطلس",
+        "الأول",
+        "Europe/Istanbul",
+        2880,
+        null,
+        41.0082,
+        28.9784,
+        ...validMessages,
+      ],
+    );
+    await db.exec("reset role");
+    const enabledPass = (
+      await query(
+        "select serial,auth_token,update_tag from public.wallet_passes where customer_id=$1",
+        [ca],
+      )
+    )[0];
+    expect(enabledPass.serial).toBe(original.serial);
+    expect(enabledPass.auth_token).toBe(original.auth_token);
+    expect(Number(enabledPass.update_tag)).toBeGreaterThan(
+      Number(original.update_tag),
+    );
+    expect(
+      (
+        await query(
+          "select device_id from public.wallet_registrations where customer_id=$1",
+          [ca],
+        )
+      )[0].device_id,
+    ).toBe("pilot-device");
+    const enabledCard = (
+      await query<{ card: Record<string, unknown> }>(
+        "select public.wallet_card('serial-a') as card",
+      )
+    )[0].card;
+    expect(enabledCard).toMatchObject({
+      wallet_suggestion_enabled: true,
+      wallet_suggestion_latitude: 41.0082,
+      wallet_suggestion_longitude: 28.9784,
+      wallet_suggestion_text_ar: validMessages[0],
+    });
+
+    await as(
+      alice,
+      "select public.save_review_settings_wallet($1,$2,$3,$4,$5,$6,$7,false,null,null,$8,$9,$10)",
+      [
+        a,
+        "Atlas",
+        "أطلس",
+        "الأول",
+        "Europe/Istanbul",
+        2880,
+        null,
+        ...validMessages,
+      ],
+    );
+    await db.exec("reset role");
+    const disabledPass = (
+      await query(
+        "select serial,auth_token,update_tag from public.wallet_passes where customer_id=$1",
+        [ca],
+      )
+    )[0];
+    expect(disabledPass.serial).toBe(original.serial);
+    expect(disabledPass.auth_token).toBe(original.auth_token);
+    expect(Number(disabledPass.update_tag)).toBeGreaterThan(
+      Number(enabledPass.update_tag),
+    );
+    const disabledCard = (
+      await query<{ card: Record<string, unknown> }>(
+        "select public.wallet_card('serial-a') as card",
+      )
+    )[0].card;
+    expect(disabledCard.wallet_suggestion_enabled).toBe(false);
+    expect(disabledCard.wallet_suggestion_latitude).toBe(null);
   });
   it("name-only join is replay safe and read card excludes phones and tenant IDs", async () => {
     const result = await as(

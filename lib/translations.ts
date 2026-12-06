@@ -205,6 +205,33 @@ export const translations: Record<string, { en: string; tr: string }> = {
   "رمز المحل": { en: "Shop QR", tr: "İşletme QR kodu" },
   "التقارير والسجل": { en: "Reports and activity", tr: "Raporlar ve işlemler" },
   "إعدادات المحل": { en: "Shop settings", tr: "İşletme ayarları" },
+  "اقتراح بطاقة Apple Wallet على شاشة القفل (اختياري)": {
+    en: "Suggest the Apple Wallet pass on the Lock Screen (optional)",
+    tr: "Apple Wallet kartını Kilit Ekranında öner (isteğe bağlı)",
+  },
+  "قد يعرض iOS بطاقة Wallet قرب هذا الفرع. هذا اقتراح من Wallet وليس إشعاراً مرسلاً، ولا يطلب موقع الزبون أو يخزّنه.":
+    {
+      en: "iOS may suggest the Wallet pass near this branch. Wallet decides when to show it; this does not send a notification or request/store the customer’s location.",
+      tr: "iOS, bu şubenin yakınında Wallet kartını önerebilir. Ne zaman göstereceğine Wallet karar verir; bu bir bildirim göndermez ve müşterinin konumunu istemez veya saklamaz.",
+    },
+  "خط العرض": { en: "Latitude", tr: "Enlem" },
+  "خط الطول": { en: "Longitude", tr: "Boylam" },
+  "استخدم إحداثيات الفرع الدقيقة التي تحققت منها.": {
+    en: "Enter the branch’s exact, verified coordinates.",
+    tr: "Şubenin doğrulanmış kesin koordinatlarını girin.",
+  },
+  "رسالة اقتراح Wallet بالعربية": {
+    en: "Arabic Wallet suggestion text",
+    tr: "Arapça Wallet öneri metni",
+  },
+  "رسالة اقتراح Wallet بالإنجليزية": {
+    en: "English Wallet suggestion text",
+    tr: "İngilizce Wallet öneri metni",
+  },
+  "رسالة اقتراح Wallet بالتركية": {
+    en: "Turkish Wallet suggestion text",
+    tr: "Türkçe Wallet öneri metni",
+  },
   "مساحة العمل": { en: "Workspace", tr: "Çalışma alanı" },
   اختيار: { en: "Select", tr: "Seç" },
   "تسجيل الخروج": { en: "Sign out", tr: "Çıkış yap" },

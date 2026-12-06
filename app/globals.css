@@ -452,6 +452,39 @@ fieldset {
 .field-hint {
   margin-top: 8px;
 }
+
+.wallet-suggestion-settings {
+  margin-block: 1.25rem;
+  padding-block: 1rem;
+  border-block: 1px solid var(--wafa-border, #e2e1de);
+}
+
+.wallet-suggestion-toggle {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.65rem;
+  font-weight: 600;
+}
+
+.wallet-suggestion-toggle input {
+  width: 1.1rem;
+  height: 1.1rem;
+  flex: 0 0 auto;
+  margin-block-start: 0.2rem;
+  accent-color: var(--wafa-red, #e63d3a);
+}
+
+.wallet-suggestion-coordinates {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.75rem;
+}
+
+@media (max-width: 480px) {
+  .wallet-suggestion-coordinates {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
 .feedback {
   padding: 10px;
   border-radius: 10px;

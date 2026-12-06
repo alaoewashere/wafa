@@ -9,7 +9,8 @@ import {
   addCustomer,
   loyalty,
 } from "@/app/actions";
-import type { ActionState, Shop, Customer } from "@/lib/types";
+import type { ActionState, Branch, Shop, Customer } from "@/lib/types";
+import { DEFAULT_WALLET_SUGGESTION_TEXT } from "@/lib/wallet-suggestions";
 import * as Dialog from "@radix-ui/react-dialog";
 import { X } from "lucide-react";
 const copy = {
@@ -247,7 +248,10 @@ export function AuthForm({
             />
           </>
         ) : (
-          <WorkspaceFields t={authCopy} />
+          <>
+            <WorkspaceFields t={authCopy} />
+            <WalletSuggestionFields />
+          </>
         )}
         <Feedback state={state} />
         {verificationError && (
@@ -366,7 +370,7 @@ export function SettingsForm({
   owner,
 }: {
   shop: Shop;
-  branch: string;
+  branch: Branch;
   owner: boolean;
 }) {
   const { t, lang: locale } = useLanguage();
@@ -374,7 +378,7 @@ export function SettingsForm({
   return (
     <form action={action}>
       <fieldset disabled={!owner}>
-        <WorkspaceFields t={copy[locale]} shop={shop} branch={branch} />
+        <WorkspaceFields t={copy[locale]} shop={shop} branch={branch.name} />
         <label>
           {t("رابط المحل على Google Maps")}
           <input
@@ -402,6 +406,14 @@ export function SettingsForm({
           requiredMessage={t("اكتب مدة الانتظار")}
         />
         <p>{t("الافتراضي ٤٨ ساعة. يمكن تجاوز الانتظار مع تسجيل السبب.")}</p>
+        <WalletSuggestionFields
+          initialEnabled={branch.wallet_suggestion_enabled ?? false}
+          initialLatitude={branch.wallet_suggestion_latitude}
+          initialLongitude={branch.wallet_suggestion_longitude}
+          initialTextAr={branch.wallet_suggestion_text_ar}
+          initialTextEn={branch.wallet_suggestion_text_en}
+          initialTextTr={branch.wallet_suggestion_text_tr}
+        />
         <Feedback state={state} />
         <button className="primary" disabled={pending} aria-busy={pending}>
           {t("احفظ التعديلات")}
@@ -409,6 +421,101 @@ export function SettingsForm({
       </fieldset>
       {!owner && <p>{t("تعديل الإعدادات متاح للمالك فقط.")}</p>}
     </form>
+  );
+}
+
+function WalletSuggestionFields({
+  initialEnabled = false,
+  initialLatitude,
+  initialLongitude,
+  initialTextAr,
+  initialTextEn,
+  initialTextTr,
+}: {
+  initialEnabled?: boolean;
+  initialLatitude?: number | null;
+  initialLongitude?: number | null;
+  initialTextAr?: string;
+  initialTextEn?: string;
+  initialTextTr?: string;
+}) {
+  const { t } = useLanguage();
+  const [enabled, setEnabled] = useState(initialEnabled);
+  return (
+    <section className="wallet-suggestion-settings">
+      <label className="wallet-suggestion-toggle">
+        <input
+          type="checkbox"
+          name="wallet_suggestion_enabled"
+          value="true"
+          checked={enabled}
+          onChange={(event) => setEnabled(event.currentTarget.checked)}
+        />
+        <span>{t("اقتراح بطاقة Apple Wallet على شاشة القفل (اختياري)")}</span>
+      </label>
+      <p className="field-hint">
+        {t(
+          "قد يعرض iOS بطاقة Wallet قرب هذا الفرع. هذا اقتراح من Wallet وليس إشعاراً مرسلاً، ولا يطلب موقع الزبون أو يخزّنه.",
+        )}
+      </p>
+      <div hidden={!enabled}>
+        <div className="wallet-suggestion-coordinates">
+          <FieldInput
+            label={t("خط العرض")}
+            name="wallet_suggestion_latitude"
+            type="number"
+            inputMode="decimal"
+            step="any"
+            min={-90}
+            max={90}
+            required={enabled}
+            disabled={!enabled}
+            defaultValue={initialLatitude ?? ""}
+            dir="ltr"
+          />
+          <FieldInput
+            label={t("خط الطول")}
+            name="wallet_suggestion_longitude"
+            type="number"
+            inputMode="decimal"
+            step="any"
+            min={-180}
+            max={180}
+            required={enabled}
+            disabled={!enabled}
+            defaultValue={initialLongitude ?? ""}
+            dir="ltr"
+          />
+        </div>
+        <p className="field-hint">
+          {t("استخدم إحداثيات الفرع الدقيقة التي تحققت منها.")}
+        </p>
+        <FieldInput
+          label={t("رسالة اقتراح Wallet بالعربية")}
+          name="wallet_suggestion_text_ar"
+          maxLength={120}
+          required={enabled}
+          defaultValue={initialTextAr ?? DEFAULT_WALLET_SUGGESTION_TEXT.ar}
+          dir="rtl"
+        />
+        <FieldInput
+          label={t("رسالة اقتراح Wallet بالإنجليزية")}
+          name="wallet_suggestion_text_en"
+          maxLength={120}
+          required={enabled}
+          defaultValue={initialTextEn ?? DEFAULT_WALLET_SUGGESTION_TEXT.en}
+          dir="ltr"
+        />
+        <FieldInput
+          label={t("رسالة اقتراح Wallet بالتركية")}
+          name="wallet_suggestion_text_tr"
+          maxLength={120}
+          required={enabled}
+          defaultValue={initialTextTr ?? DEFAULT_WALLET_SUGGESTION_TEXT.tr}
+          dir="ltr"
+        />
+      </div>
+    </section>
   );
 }
 export function JoinForm({

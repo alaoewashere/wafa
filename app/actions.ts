@@ -6,11 +6,12 @@ import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { cookies } from "next/headers";
 import { after } from "next/server";
-import { notifyWallet } from "@/lib/wallet";
+import { notifyWallet, notifyWalletShop } from "@/lib/wallet";
 import { notifyGoogleWallet } from "@/lib/google-wallet";
 import { db } from "@/lib/supabase";
 import { verifiedUser, workspaceFor } from "@/lib/workspace";
 import type { ActionState } from "@/lib/types";
+import { DEFAULT_WALLET_SUGGESTION_TEXT } from "@/lib/wallet-suggestions";
 const name = z.string().trim().min(1).max(100);
 const timeZone = z.enum(["Europe/Istanbul", "Asia/Riyadh", "UTC"]);
 const fields = z.object({
@@ -19,6 +20,59 @@ const fields = z.object({
   branch: name,
   zone: timeZone,
 });
+const walletSuggestionSchema = z
+  .object({
+    wallet_suggestion_enabled: z.boolean(),
+    wallet_suggestion_latitude: z.number().finite().nullable(),
+    wallet_suggestion_longitude: z.number().finite().nullable(),
+    wallet_suggestion_text_ar: z.string().trim().min(1).max(120),
+    wallet_suggestion_text_en: z.string().trim().min(1).max(120),
+    wallet_suggestion_text_tr: z.string().trim().min(1).max(120),
+  })
+  .superRefine((value, ctx) => {
+    const hasLatitude = value.wallet_suggestion_latitude !== null;
+    const hasLongitude = value.wallet_suggestion_longitude !== null;
+    if (
+      hasLatitude !== hasLongitude ||
+      (value.wallet_suggestion_enabled && !hasLatitude) ||
+      (hasLatitude &&
+        (value.wallet_suggestion_latitude! < -90 ||
+          value.wallet_suggestion_latitude! > 90 ||
+          value.wallet_suggestion_longitude! < -180 ||
+          value.wallet_suggestion_longitude! > 180))
+    ) {
+      ctx.addIssue({ code: "custom", message: "invalid_wallet_suggestion" });
+    }
+  });
+function parseWalletSuggestion(form: FormData) {
+  const coordinate = (key: string) => {
+    const value = String(form.get(key) ?? "").trim();
+    if (!value) return null;
+    if (!/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)$/.test(value)) return Number.NaN;
+    return Number(value);
+  };
+  const message = (key: string, fallback: string) => {
+    const value = form.get(key);
+    return value === null ? fallback : String(value);
+  };
+  return walletSuggestionSchema.safeParse({
+    wallet_suggestion_enabled: form.get("wallet_suggestion_enabled") === "true",
+    wallet_suggestion_latitude: coordinate("wallet_suggestion_latitude"),
+    wallet_suggestion_longitude: coordinate("wallet_suggestion_longitude"),
+    wallet_suggestion_text_ar: message(
+      "wallet_suggestion_text_ar",
+      DEFAULT_WALLET_SUGGESTION_TEXT.ar,
+    ),
+    wallet_suggestion_text_en: message(
+      "wallet_suggestion_text_en",
+      DEFAULT_WALLET_SUGGESTION_TEXT.en,
+    ),
+    wallet_suggestion_text_tr: message(
+      "wallet_suggestion_text_tr",
+      DEFAULT_WALLET_SUGGESTION_TEXT.tr,
+    ),
+  });
+}
 const safeNext = (v: FormDataEntryValue | null) =>
   typeof v === "string" && /^\/s\/[a-f0-9]{64}$/.test(v) ? v : "/dashboard";
 export async function authenticate(
@@ -68,8 +122,16 @@ export async function setup(
   const parsed = fields.safeParse(Object.fromEntries(form));
   if (!parsed.success)
     return { error: "أكمل الحقول الأربعة واختر منطقة زمنية صالحة." };
+  const walletSuggestion = parseWalletSuggestion(form);
+  if (!walletSuggestion.success)
+    return {
+      error: "تحقق من إحداثيات الفرع ورسائل اقتراح Wallet باللغات الثلاث.",
+    };
   const { client } = await verifiedUser();
-  const { error } = await client.rpc("setup_workspace", parsed.data);
+  const { error } = await client.rpc("setup_workspace_wallet", {
+    ...parsed.data,
+    ...walletSuggestion.data,
+  });
   if (error)
     return {
       error:
@@ -113,14 +175,55 @@ export async function settings(
     })
     .safeParse(Object.fromEntries(form));
   if (!parsed.success) return { error: "تحقق من الحقول والمنطقة الزمنية." };
+  const walletSuggestion = parseWalletSuggestion(form);
+  if (!walletSuggestion.success)
+    return {
+      error: "تحقق من إحداثيات الفرع ورسائل اقتراح Wallet باللغات الثلاث.",
+    };
   const w = await workspaceFor(false, false);
   const client = await db();
-  const { error } = await client.rpc("save_review_settings", {
+  const { error } = await client.rpc("save_review_settings_wallet", {
     s: w.shop.id,
     ...parsed.data,
     cooldown: parsed.data.cooldown * 60,
+    ...walletSuggestion.data,
   });
   if (error) return { error: "تعذّر الحفظ. تعديل الإعدادات متاح للمالك فقط." };
+  const changedKeys = [
+    "wallet_suggestion_enabled",
+    "wallet_suggestion_latitude",
+    "wallet_suggestion_longitude",
+    "wallet_suggestion_text_ar",
+    "wallet_suggestion_text_en",
+    "wallet_suggestion_text_tr",
+  ] as const;
+  const suggestionChanged = changedKeys.some((key) => {
+    const previous = w.branch[key];
+    const next = walletSuggestion.data[key];
+    if (
+      key === "wallet_suggestion_latitude" ||
+      key === "wallet_suggestion_longitude"
+    ) {
+      return (previous == null ? null : Number(previous)) !== next;
+    }
+    if (key === "wallet_suggestion_enabled")
+      return (previous ?? false) !== next;
+    if (key === "wallet_suggestion_text_ar")
+      return (previous ?? DEFAULT_WALLET_SUGGESTION_TEXT.ar) !== next;
+    if (key === "wallet_suggestion_text_en")
+      return (previous ?? DEFAULT_WALLET_SUGGESTION_TEXT.en) !== next;
+    return (previous ?? DEFAULT_WALLET_SUGGESTION_TEXT.tr) !== next;
+  });
+  if (suggestionChanged)
+    after(async () => {
+      try {
+        await notifyWalletShop(w.shop.id);
+      } catch {
+        console.error(
+          "Wallet notification failed after location suggestion update",
+        );
+      }
+    });
   revalidatePath("/dashboard");
   return { message: "تم حفظ التعديلات" };
 }

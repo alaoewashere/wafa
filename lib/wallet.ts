@@ -6,6 +6,10 @@ import { PKPass } from "passkit-generator";
 import sharp from "sharp";
 import { walletArtwork } from "./wallet-art";
 import { certificatePem, privateKeyPem } from "./wallet-pem";
+import {
+  walletLocationForPass,
+  type WalletSuggestionSettings,
+} from "./wallet-suggestions";
 
 export const passType = () => process.env.WALLET_PASS_TYPE_ID ?? "";
 export const walletReady = () =>
@@ -29,7 +33,7 @@ export function admin() {
     },
   );
 }
-export type WalletCard = {
+export type WalletCard = WalletSuggestionSettings & {
   serial: string;
   auth_token: string;
   customer_id: string;
@@ -92,6 +96,7 @@ export async function buildPass(card: WalletCard, language: string = "ar") {
       scan: "Damga eklemek için tarayın",
     },
   }[lang];
+  const locations = walletLocationForPass(card, lang);
   if (!walletReady()) throw new Error("Wallet signing is not configured");
   const artwork = await readFile(
     join(process.cwd(), "public/brand/wafa-cat.webp"),
@@ -119,6 +124,7 @@ export async function buildPass(card: WalletCard, language: string = "ar") {
           serialNumber: card.serial,
           authenticationToken: card.auth_token,
           webServiceURL: `${process.env.APP_URL}/api/wallet/${lang}`,
+          ...(locations ? { locations } : {}),
           backgroundColor: "rgb(19, 19, 19)",
           foregroundColor: "rgb(255, 255, 255)",
           labelColor: "rgb(218, 217, 212)",
@@ -206,6 +212,53 @@ export async function notifyWallet(customerId: string) {
     );
   if (deviceError) throw deviceError;
   if (!devices?.length) return;
+  await pushWalletDevices(devices);
+}
+
+export async function notifyWalletShop(shopId: string) {
+  if (!walletReady()) return;
+  const client = admin();
+  const customerIds: string[] = [];
+  for (let offset = 0; ; offset += 1000) {
+    const { data, error } = await client
+      .from("customers")
+      .select("id")
+      .eq("shop_id", shopId)
+      .order("id")
+      .range(offset, offset + 999);
+    if (error) throw error;
+    customerIds.push(...(data ?? []).map((row) => row.id));
+    if ((data?.length ?? 0) < 1000) break;
+  }
+  if (!customerIds.length) return;
+
+  const deviceIds = new Set<string>();
+  for (let offset = 0; offset < customerIds.length; offset += 500) {
+    const { data, error } = await client
+      .from("wallet_registrations")
+      .select("device_id")
+      .in("customer_id", customerIds.slice(offset, offset + 500));
+    if (error) throw error;
+    for (const registration of data ?? [])
+      deviceIds.add(registration.device_id);
+  }
+  const allDeviceIds = [...deviceIds];
+  const devices: Array<{ device_id: string; push_token: string }> = [];
+  for (let offset = 0; offset < allDeviceIds.length; offset += 500) {
+    const { data, error } = await client
+      .from("wallet_devices")
+      .select("device_id,push_token")
+      .in("device_id", allDeviceIds.slice(offset, offset + 500));
+    if (error) throw error;
+    devices.push(...(data ?? []));
+  }
+  await pushWalletDevices(devices);
+}
+
+async function pushWalletDevices(
+  devices: Array<{ device_id: string; push_token: string }>,
+) {
+  if (!devices.length) return;
   const session = connect("https://api.push.apple.com", {
     cert: certificatePem(
       process.env.WALLET_SIGNER_CERT_PEM || process.env.WALLET_SIGNER_CERT,

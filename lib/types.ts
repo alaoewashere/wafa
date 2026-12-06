@@ -7,7 +7,17 @@ export type Shop = {
   cooldown_minutes: number;
   google_maps_url?: string | null;
 };
-export type Branch = { id: string; shop_id: string; name: string };
+export type Branch = {
+  id: string;
+  shop_id: string;
+  name: string;
+  wallet_suggestion_enabled?: boolean;
+  wallet_suggestion_latitude?: number | null;
+  wallet_suggestion_longitude?: number | null;
+  wallet_suggestion_text_ar?: string;
+  wallet_suggestion_text_en?: string;
+  wallet_suggestion_text_tr?: string;
+};
 export type Customer = {
   id: string;
   shop_id: string;

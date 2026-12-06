@@ -9,6 +9,14 @@ The web card and refresh button work without Wallet credentials. The customer pa
 
 The pass QR is the same `/s/{personal-stamp-token}` used by the web card. That route requires a verified staff login and the database checks active shop membership before allowing a loyalty mutation. Wallet registration calls use `ApplePass` authentication; the device library identifier authenticates update-list calls. APNs errors are logged after the committed loyalty action, without changing that result.
 
+## Optional Lock Screen suggestion pilot
+
+The first-workspace form and owner-only shop settings include an optional Apple Wallet Lock Screen suggestion for the first branch. It is off by default and does not request or store customer location. When enabled with verified coordinates, the signed pass contains a localized `locations` entry and `relevantText`; iOS decides whether and when to show it. This is Wallet relevance metadata, not a location-triggered push notification.
+
+The exact branch coordinates are not prefilled. Verify them before enabling the feature; do not use an approximate pin. Apply `supabase/migrations/20261206010508_wallet_lock_screen_suggestions.sql` only to the Wafa Supabase project after confirming the project identity and reviewing its migration list. Saving or disabling the setting advances update tags for the shop's existing passes and uses Wafa's background Wallet update flow. It preserves each pass serial, Pass Type ID and registration credentials, so customers should not remove and re-add the pass.
+
+Test on a physical iPhone: install a pilot pass once, change the setting and confirm the same installed pass receives updated metadata, then enable Wallet location suggestions, lock the phone and approach the verified branch. Record what appears; iOS controls whether and when to surface it. A simulator cannot verify this behavior.
+
 Installation and live updates are separate checks. A successful build or synthetic pass signing test does not prove either on an iPhone. See [Apple's pass update guide](https://developer.apple.com/documentation/walletpasses/adding-a-web-service-to-update-passes) and [badge rules](https://developer.apple.com/wallet/add-to-apple-wallet-guidelines/).
 
 # Google Wallet setup

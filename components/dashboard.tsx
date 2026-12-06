@@ -689,7 +689,7 @@ export async function Settings({ w }: { w: Workspace }) {
           <h2>{t("بيانات المحل")}</h2>
           <SettingsForm
             shop={w.shop}
-            branch={w.branch.name}
+            branch={w.branch}
             owner={w.role === "owner"}
           />
         </section>
