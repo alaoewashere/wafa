@@ -6,7 +6,7 @@ import { PKPass } from "passkit-generator";
 import sharp from "sharp";
 import { walletArtwork } from "./wallet-art";
 import { certificatePem, privateKeyPem } from "./wallet-pem";
-import { rewardRuleText, walletProgressMessage } from "./loyalty-progress";
+import { rewardRuleText, walletRewardLabel } from "./loyalty-progress";
 import { resolveStampIconKey } from "./stamp-icons";
 import {
   walletLocationForPass,
@@ -140,19 +140,12 @@ export async function buildPass(card: WalletCard, language: string = "ar") {
                 value: `${card.stamps}/${card.reward_stamps}`,
               },
             ],
-            secondaryFields: [
-              {
-                key: "reward_progress",
-                label: text.reward,
-                value: walletProgressMessage(
-                  card.stamps,
-                  card.reward_stamps,
-                  lang,
-                  stampIcon,
-                ),
-              },
-            ],
             auxiliaryFields: [
+              {
+                key: "reward_name",
+                label: text.reward,
+                value: walletRewardLabel(lang, stampIcon),
+              },
               { key: "customer", label: text.customer, value: card.name },
               {
                 key: "shop",

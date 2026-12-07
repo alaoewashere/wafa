@@ -6,7 +6,7 @@ import { join } from "node:path";
 import sharp from "sharp";
 import { buildPass } from "@/lib/wallet";
 import { walletArtwork } from "@/lib/wallet-art";
-import { walletProgressMessage } from "@/lib/loyalty-progress";
+import { walletRewardLabel } from "@/lib/loyalty-progress";
 
 const previous = { ...process.env };
 afterEach(() => {
@@ -82,8 +82,8 @@ test("a signed store card contains the personal scan QR and stable serial", asyn
     expect(iconPixel(10, 58).slice(0, 3)).toEqual([23, 23, 23]);
     expect(iconPixel(55, 44).slice(0, 3)).toEqual([242, 242, 242]);
     expect(iconPixel(109, 86).slice(0, 3)).toEqual([230, 61, 58]);
-    expect(json.storeCard.auxiliaryFields[0].value).toBe("زبون");
-    expect(json.storeCard.auxiliaryFields[1].value).toBe("Test Barber");
+    expect(json.storeCard.auxiliaryFields[1].value).toBe("زبون");
+    expect(json.storeCard.auxiliaryFields[2].value).toBe("Test Barber");
     expect(
       execFileSync("unzip", ["-Z1", file], { encoding: "utf8" }),
     ).toContain("strip@2x.png");
@@ -91,9 +91,11 @@ test("a signed store card contains the personal scan QR and stable serial", asyn
     expect(json.passTypeIdentifier).toBe("pass.example.wafa");
     expect(json.authenticationToken).toBe("a".repeat(64));
     expect(json.storeCard.headerFields[0].value).toBe("5/5");
-    expect(json.storeCard.secondaryFields[0]).toMatchObject({
-      key: "reward_progress",
-      value: "Your free coffee is ready",
+    expect(json.storeCard.secondaryFields ?? []).toEqual([]);
+    expect(json.storeCard.auxiliaryFields[0]).toMatchObject({
+      key: "reward_name",
+      label: "Reward",
+      value: "Free coffee",
     });
     expect(json.storeCard.primaryFields).toEqual([]);
     expect(json.storeCard.backFields[0].value).toBe(
@@ -139,8 +141,8 @@ test("a signed store card contains the personal scan QR and stable serial", asyn
       expect(localizedJson.locations).toEqual([
         { latitude: 41.0082, longitude: 28.9784, relevantText: text },
       ]);
-      expect(localizedJson.storeCard.secondaryFields[0].value).toBe(
-        walletProgressMessage(3, 5, locale, "coffee"),
+      expect(localizedJson.storeCard.auxiliaryFields[0].value).toBe(
+        walletRewardLabel(locale, "coffee"),
       );
       expect(localizedJson.serialNumber).toBe(json.serialNumber);
       expect(localizedJson.passTypeIdentifier).toBe(json.passTypeIdentifier);
@@ -197,8 +199,8 @@ test("a signed store card contains the personal scan QR and stable serial", asyn
           encoding: "utf8",
         }),
       );
-      expect(updatedJson.storeCard.secondaryFields[0].value).toBe(
-        walletProgressMessage(stamps, 5, "en", "coffee"),
+      expect(updatedJson.storeCard.auxiliaryFields[0].value).toBe(
+        "Free coffee",
       );
       expect(updatedJson.storeCard.headerFields[0].value).toBe(`${stamps}/5`);
       expect(updatedJson.serialNumber).toBe("opaque-serial");

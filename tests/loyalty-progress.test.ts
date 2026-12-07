@@ -2,7 +2,7 @@ import { describe, expect, test } from "vitest";
 import {
   rewardRuleText,
   visitsRemainingMessage,
-  walletProgressMessage,
+  walletRewardLabel,
 } from "@/lib/loyalty-progress";
 
 describe("localized reward progress", () => {
@@ -66,8 +66,25 @@ describe("localized reward progress", () => {
     expect(visitsRemainingMessage(3, 5, "tr", "coffee")).toBe(
       "Ücretsiz kahveye 2 ziyaret kaldı",
     );
-    expect(walletProgressMessage(3, 5, "ar", "coffee")).toBe(
-      "باقيلك زيارتين للقهوة المجانية",
-    );
+  });
+
+  test("Apple Wallet shows a compact localized reward label for every icon", () => {
+    const expected = {
+      scissors: ["حلاقة مجانية", "Free haircut", "Ücretsiz saç kesimi"],
+      coffee: ["قهوة مجانية", "Free coffee", "Ücretsiz kahve"],
+      flower: ["زهرة مجانية", "Free flower", "Ücretsiz çiçek"],
+      star: ["مكافأة مجانية", "Free reward", "Ücretsiz ödül"],
+      heart: ["مكافأة مجانية", "Free reward", "Ücretsiz ödül"],
+      paw: [
+        "رعاية مجانية للحيوانات",
+        "Free pet care",
+        "Ücretsiz evcil hayvan bakımı",
+      ],
+    } as const;
+    for (const [icon, labels] of Object.entries(expected)) {
+      expect(walletRewardLabel("ar", icon)).toBe(labels[0]);
+      expect(walletRewardLabel("en", icon)).toBe(labels[1]);
+      expect(walletRewardLabel("tr", icon)).toBe(labels[2]);
+    }
   });
 });

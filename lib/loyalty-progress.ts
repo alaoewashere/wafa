@@ -107,6 +107,33 @@ const rewardNames: Record<
   },
 };
 
+const walletRewardNames: Record<CardLanguage, Record<StampIconKey, string>> = {
+  ar: {
+    scissors: "حلاقة مجانية",
+    coffee: "قهوة مجانية",
+    flower: "زهرة مجانية",
+    star: "مكافأة مجانية",
+    heart: "مكافأة مجانية",
+    paw: "رعاية مجانية للحيوانات",
+  },
+  en: {
+    scissors: "Free haircut",
+    coffee: "Free coffee",
+    flower: "Free flower",
+    star: "Free reward",
+    heart: "Free reward",
+    paw: "Free pet care",
+  },
+  tr: {
+    scissors: "Ücretsiz saç kesimi",
+    coffee: "Ücretsiz kahve",
+    flower: "Ücretsiz çiçek",
+    star: "Ücretsiz ödül",
+    heart: "Ücretsiz ödül",
+    paw: "Ücretsiz evcil hayvan bakımı",
+  },
+};
+
 function arabicVisitCount(count: number) {
   const displayed = displayCount(count, "ar");
   return count === 1
@@ -216,32 +243,10 @@ export function rewardRuleText(
   return `After ${count} ${count === 1 ? "visit" : "visits"}, your next ${icon === "paw" ? "pet service" : "reward"} is free`;
 }
 
-/** Short copy for Apple Wallet's compact face field. */
-export function walletProgressMessage(
-  stamps: number,
-  rewardStamps: number,
+/** Compact reward name for the visible Apple Wallet face field. */
+export function walletRewardLabel(
   language: CardLanguage,
   iconKey: StampIconKey | string | null = "scissors",
 ) {
-  const icon = resolveStampIconKey(iconKey);
-  const remaining = Math.max(0, Math.floor(rewardStamps) - Math.floor(stamps));
-  const copy = rewardNames[language][icon];
-  if (remaining === 0) return copy.ready;
-
-  if (language === "ar") {
-    const target = {
-      scissors: "على الحلاقة المجانية",
-      coffee: "للقهوة المجانية",
-      flower: "للزهرة المجانية",
-      star: "للمكافأة المجانية",
-      heart: "للمكافأة المجانية",
-      paw: "لخدمة الحيوانات الأليفة المجانية",
-    }[icon];
-    return `باقيلك ${arabicVisitCount(remaining)} ${target}`;
-  }
-  if (language === "tr")
-    return `Ücretsiz ${copy.unit} için ${displayCount(remaining, language)} ziyaret`;
-  const visits =
-    remaining === 1 ? "1 visit" : `${displayCount(remaining, language)} visits`;
-  return `${visits} to ${copy.reward}`;
+  return walletRewardNames[language][resolveStampIconKey(iconKey)];
 }
