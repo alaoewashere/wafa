@@ -239,6 +239,7 @@ export async function join(
       phone: z.string().trim().max(32),
       card: z.string().regex(/^[a-f0-9]{64}$/),
       stamp: z.string().regex(/^[a-f0-9]{64}$/),
+      language: z.enum(["ar", "en", "tr"]),
     })
     .safeParse(Object.fromEntries(form));
   if (!parsed.success) return { error: "أدخل اسمك. رقم الهاتف اختياري." };
@@ -252,6 +253,15 @@ export async function join(
     stamp_token: p.stamp,
   });
   if (error) return { error: "تعذّر الانضمام الآن. حاول لاحقاً." };
+  const cookieStore = await cookies();
+  const languageCookie = {
+    path: "/",
+    maxAge: 60 * 60 * 24 * 365,
+    sameSite: "lax" as const,
+    secure: process.env.NODE_ENV === "production",
+  };
+  cookieStore.set("wafa-language", p.language, languageCookie);
+  cookieStore.set("wafa-card-language", p.language, languageCookie);
   redirect("/card/" + p.card);
 }
 export async function addCustomer(

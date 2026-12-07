@@ -4,7 +4,8 @@ import { VisitCalendar } from "@/components/visit-calendar";
 import { notFound } from "next/navigation";
 import { headers } from "next/headers";
 import { fixture } from "@/tests/fixtures";
-import { AuthForm } from "@/components/forms";
+import { AuthForm, JoinForm } from "@/components/forms";
+import { getI18n } from "@/lib/i18n-server";
 import {
   Shell,
   Overview,
@@ -38,6 +39,39 @@ export default async function Preview({
         <AuthForm kind={screen} />
       </main>
     );
+  if (screen === "join") {
+    const { lang } = await getI18n();
+    const welcome =
+      lang === "ar"
+        ? "أهلاً بك في Synthetic Shop"
+        : lang === "tr"
+          ? "Synthetic Shop, hoş geldiniz"
+          : "Welcome to Synthetic Shop";
+    const programIntro =
+      lang === "ar"
+        ? "خمس زيارات والحلاقة السادسة هدية."
+        : lang === "tr"
+          ? "Beş ziyaret, altıncı saç kesimi bizden."
+          : "Five visits, and your sixth haircut is free.";
+    return (
+      <main className="center" lang={lang} dir={lang === "ar" ? "rtl" : "ltr"}>
+        <section className="auth-card">
+          <img
+            className="auth-logo"
+            src="/brand/wafa-cat-logo-dark.svg"
+            alt="Wafa"
+          />
+          <h1>{welcome}</h1>
+          <p>Synthetic Branch · {programIntro}</p>
+          <JoinForm
+            slug={"a".repeat(32)}
+            card={"b".repeat(64)}
+            stamp={"c".repeat(64)}
+          />
+        </section>
+      </main>
+    );
+  }
   let body: React.ReactNode;
   switch (screen) {
     case "overview":

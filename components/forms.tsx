@@ -541,13 +541,45 @@ export function JoinForm({
   card: string;
   stamp: string;
 }) {
-  const { t, lang: locale } = useLanguage();
+  const { t, lang: locale, setLanguage } = useLanguage();
   const [state, action, pending] = useActionState(join, {});
   return (
     <form action={action}>
       <input type="hidden" name="slug" value={slug} />
       <input type="hidden" name="card" value={card} />
       <input type="hidden" name="stamp" value={stamp} />
+      <fieldset className="join-language" aria-label={t("لغة البطاقة")}>
+        <legend>{t("لغة البطاقة")}</legend>
+        <div className="join-language-options" dir="ltr">
+          {(
+            [
+              ["tr", "TR"],
+              ["en", "EN"],
+              ["ar", "العربية"],
+            ] as const
+          ).map(([value, label]) => (
+            <label
+              className="join-language-option"
+              key={value}
+              data-selected={locale === value}
+            >
+              <input
+                type="radio"
+                name="language"
+                value={value}
+                checked={locale === value}
+                onChange={() => setLanguage(value)}
+              />
+              <span>{label}</span>
+              {locale === value && (
+                <span className="join-language-check" aria-hidden="true">
+                  ✓
+                </span>
+              )}
+            </label>
+          ))}
+        </div>
+      </fieldset>
       <FieldInput
         label={t("اسمك")}
         name="name"
@@ -567,8 +599,9 @@ export function JoinForm({
         />
       </label>
       <p>
-        يُحفظ اسمك ورقمك إن أضفته لدى المحل لإدارة بطاقة الولاء. لا تشارك رابط
-        بطاقتك.
+        {t(
+          "يُحفظ اسمك ورقمك إن أضفته لدى المحل لإدارة بطاقة الولاء. لا تشارك رابط بطاقتك.",
+        )}
       </p>
       <Feedback state={state} />
       <button className="primary full" disabled={pending} aria-busy={pending}>

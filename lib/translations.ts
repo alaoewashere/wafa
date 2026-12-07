@@ -433,6 +433,20 @@ export const translations: Record<string, { en: string; tr: string }> = {
     tr: "Kartınız oluşturuluyor…",
   },
   "احصل على بطاقتك": { en: "Get your card", tr: "Kartınızı alın" },
+  "لغة البطاقة": { en: "Card language", tr: "Kart dili" },
+  "يُحفظ اسمك ورقمك إن أضفته لدى المحل لإدارة بطاقة الولاء. لا تشارك رابط بطاقتك.":
+    {
+      en: "The shop saves your name and phone, if provided, to manage your loyalty card. Don’t share your card link.",
+      tr: "Sadakat kartınızı yönetmek için adınız ve eklerseniz telefon numaranız işletmede saklanır. Kart bağlantınızı paylaşmayın.",
+    },
+  "أدخل اسمك. رقم الهاتف اختياري.": {
+    en: "Enter your name. Phone number is optional.",
+    tr: "Adınızı girin. Telefon numarası isteğe bağlıdır.",
+  },
+  "تعذّر الانضمام الآن. حاول لاحقاً.": {
+    en: "You can’t join right now. Please try again later.",
+    tr: "Şu anda katılamadınız. Lütfen daha sonra tekrar deneyin.",
+  },
   "إضافة زبون": { en: "Add customer", tr: "Müşteri ekle" },
   "إضافة زبون +": { en: "Add customer +", tr: "Müşteri ekle +" },
   "اسم الزبون": { en: "Customer name", tr: "Müşteri adı" },

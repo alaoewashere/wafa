@@ -182,3 +182,52 @@ test("stamp icon picker previews the selection, preserves the gift slot, and fit
     ).toBe(width);
   }
 });
+
+test("customer join language picker switches locale and fits phone widths", async ({
+  page,
+  request,
+}) => {
+  const response = await request.get("/visual-check/join");
+  test.skip(
+    response.status() !== 200,
+    "requires WAFA_VISUAL_TEST=1 dev server",
+  );
+
+  for (const width of [320, 390, 1360]) {
+    await page.setViewportSize({ width, height: 1000 });
+    await page.goto("/visual-check/join");
+    await expect(
+      page.getByRole("heading", { name: "أهلاً بك في Synthetic Shop" }),
+    ).toBeVisible();
+    const picker = page.locator(".join-language-options");
+    const arabic = page.locator('input[name="language"][value="ar"]');
+    const english = page.locator('input[name="language"][value="en"]');
+    const turkish = page.locator('input[name="language"][value="tr"]');
+
+    await expect(picker.locator('input[name="language"]')).toHaveCount(3);
+    await expect(arabic).toBeChecked();
+    await page.getByText("EN", { exact: true }).click();
+    await expect(english).toBeChecked();
+    await expect(
+      page.getByRole("heading", { name: "Welcome to Synthetic Shop" }),
+    ).toBeVisible();
+    await expect(
+      page.getByText("The shop saves your name", { exact: false }),
+    ).toBeVisible();
+    await page.getByText("TR", { exact: true }).click();
+    await expect(turkish).toBeChecked();
+    await expect(
+      page.getByRole("heading", { name: "Synthetic Shop, hoş geldiniz" }),
+    ).toBeVisible();
+    await expect(
+      page.getByText("Sadakat kartınızı yönetmek", { exact: false }),
+    ).toBeVisible();
+    await page.getByText("العربية", { exact: true }).click();
+    await expect(arabic).toBeChecked();
+    await expect(
+      page.evaluate(
+        () => document.documentElement.scrollWidth <= window.innerWidth,
+      ),
+    ).resolves.toBe(true);
+  }
+});

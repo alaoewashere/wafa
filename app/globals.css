@@ -1747,6 +1747,59 @@ nav a.active {
 .auth-card p {
   font-size: 14px;
 }
+.join-language {
+  margin: 22px 0 2px;
+}
+.join-language legend {
+  margin-bottom: 9px;
+  font-size: 13px;
+  font-weight: 650;
+}
+.join-language-options {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+.join-language-option {
+  position: relative;
+  display: flex;
+  min-width: 0;
+  min-height: 44px;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  margin: 0;
+  padding: 7px 8px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: #fff;
+  color: var(--ink);
+  font-size: 13px;
+  line-height: 1.2;
+  cursor: pointer;
+}
+.join-language-option[data-selected="true"] {
+  border-color: var(--wafa-red);
+  background: #e63d3a0d;
+  font-weight: 700;
+}
+.join-language-option input[type="radio"] {
+  width: 15px;
+  min-width: 15px;
+  height: 15px;
+  min-height: 15px;
+  margin: 0;
+  padding: 0;
+  accent-color: var(--wafa-red);
+}
+.join-language-option:has(input:focus-visible) {
+  outline: 3px solid #a02726;
+  outline-offset: 3px;
+}
+.join-language-check {
+  font-size: 12px;
+  font-weight: 800;
+}
 .auth-logo {
   width: 124px;
   margin: 44px auto 24px;
