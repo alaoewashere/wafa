@@ -1,11 +1,13 @@
 import { createHash, createSign } from "node:crypto";
 import { rewardRuleText } from "./loyalty-progress";
+import { resolveStampIconKey } from "./stamp-icons";
 
 export type GoogleWalletCard = {
   serial: string;
   name: string;
   stamps: number;
   reward_stamps: number;
+  stamp_icon?: string | null;
   shop_name: string;
   shop_name_en?: string;
   stamp_token: string;
@@ -45,11 +47,12 @@ export function buildGoogleWalletClass(
   logoUrl: string,
 ) {
   const shopName = card.shop_name_en?.trim() || card.shop_name;
+  const stampIcon = resolveStampIconKey(card.stamp_icon);
   const hasEnglishShopName = Boolean(card.shop_name_en?.trim());
   const rule = {
-    en: rewardRuleText(card.reward_stamps, "en") + ".",
-    tr: rewardRuleText(card.reward_stamps, "tr") + ".",
-    ar: rewardRuleText(card.reward_stamps, "ar"),
+    en: rewardRuleText(card.reward_stamps, "en", stampIcon) + ".",
+    tr: rewardRuleText(card.reward_stamps, "tr", stampIcon) + ".",
+    ar: rewardRuleText(card.reward_stamps, "ar", stampIcon),
   };
   return {
     id: googleWalletClassId(issuerId, shopName),

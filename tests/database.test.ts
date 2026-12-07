@@ -115,6 +115,12 @@ beforeAll(async () => {
       "utf8",
     ),
   );
+  await db.exec(
+    readFileSync(
+      "supabase/migrations/20261207090000_wallet_stamp_icon_in_pass.sql",
+      "utf8",
+    ),
+  );
   slugA = String((await as(alice, "select slug from public.shops"))[0].slug);
   const slugB = String(
     (await as(bob, "select slug from public.shops"))[0].slug,
@@ -169,8 +175,14 @@ describe("actual migration with two tenant roles", () => {
   });
   it("persists a validated owner-selected icon per shop and returns it for that shop's cards", async () => {
     await db.exec("reset role");
-    expect((await query("select stamp_icon from public.shops where id=$1", [a]))[0].stamp_icon).toBe("scissors");
-    expect((await query("select stamp_icon from public.shops where id=$1", [b]))[0].stamp_icon).toBe("scissors");
+    expect(
+      (await query("select stamp_icon from public.shops where id=$1", [a]))[0]
+        .stamp_icon,
+    ).toBe("scissors");
+    expect(
+      (await query("select stamp_icon from public.shops where id=$1", [b]))[0]
+        .stamp_icon,
+    ).toBe("scissors");
 
     const result = await as(
       alice,
@@ -189,17 +201,30 @@ describe("actual migration with two tenant roles", () => {
     expect(result[0].id).toBe(a);
     await db.exec("reset role");
 
-    expect((await query("select stamp_icon from public.shops where id=$1", [a]))[0].stamp_icon).toBe("coffee");
-    expect((await query("select stamp_icon from public.shops where id=$1", [b]))[0].stamp_icon).toBe("scissors");
-    const cardA = (await as(null, "select public.read_card($1) as card", [card]))[0].card as Record<string, unknown>;
-    const cardB = (await as(null, "select public.read_card($1) as card", ["c".repeat(64)]))[0].card as Record<string, unknown>;
+    expect(
+      (await query("select stamp_icon from public.shops where id=$1", [a]))[0]
+        .stamp_icon,
+    ).toBe("coffee");
+    expect(
+      (await query("select stamp_icon from public.shops where id=$1", [b]))[0]
+        .stamp_icon,
+    ).toBe("scissors");
+    const cardA = (
+      await as(null, "select public.read_card($1) as card", [card])
+    )[0].card as Record<string, unknown>;
+    const cardB = (
+      await as(null, "select public.read_card($1) as card", ["c".repeat(64)])
+    )[0].card as Record<string, unknown>;
     expect(cardA.stamp_icon).toBe("coffee");
     expect(cardB.stamp_icon).toBe("scissors");
     expect(cardA.stamps).toBe(0);
     expect(cardB.stamps).toBe(0);
 
     await db.exec("reset role");
-    await query("insert into public.shop_memberships(shop_id,user_id,role) values ($1,$2,'barber')", [a, dave]);
+    await query(
+      "insert into public.shop_memberships(shop_id,user_id,role) values ($1,$2,'barber')",
+      [a, dave],
+    );
     await expect(
       as(
         dave,
@@ -217,7 +242,10 @@ describe("actual migration with two tenant roles", () => {
       ),
     ).rejects.toThrow("unauthorized");
     await db.exec("reset role");
-    expect((await query("select stamp_icon from public.shops where id=$1", [a]))[0].stamp_icon).toBe("coffee");
+    expect(
+      (await query("select stamp_icon from public.shops where id=$1", [a]))[0]
+        .stamp_icon,
+    ).toBe("coffee");
 
     await expect(
       as(
@@ -488,20 +516,24 @@ describe("actual migration with two tenant roles", () => {
 
     await db.exec("reset role");
     await expect(
-      as(bob, "select public.save_review_settings_wallet($1,$2,$3,$4,$5,$6,$7,true,$8,$9,$10,$11,$12)", [
-        a,
-        "Atlas",
-        "أطلس",
-        "الأول",
-        "Europe/Istanbul",
-        0,
-        null,
-        41.0082,
-        28.9784,
-        "إنت قريب من الصالون. افتح بطاقة الأختام.",
-        "You’re near the barbershop. Open your stamp card.",
-        "Salona yakınsınız. Damga kartınızı açın.",
-      ]),
+      as(
+        bob,
+        "select public.save_review_settings_wallet($1,$2,$3,$4,$5,$6,$7,true,$8,$9,$10,$11,$12)",
+        [
+          a,
+          "Atlas",
+          "أطلس",
+          "الأول",
+          "Europe/Istanbul",
+          0,
+          null,
+          41.0082,
+          28.9784,
+          "إنت قريب من الصالون. افتح بطاقة الأختام.",
+          "You’re near the barbershop. Open your stamp card.",
+          "Salona yakınsınız. Damga kartınızı açın.",
+        ],
+      ),
     ).rejects.toThrow("unauthorized");
     await as(
       alice,
@@ -530,7 +562,9 @@ describe("actual migration with two tenant roles", () => {
     )[0];
     expect(enabledPass.serial).toBe(original.serial);
     expect(enabledPass.auth_token).toBe(original.auth_token);
-    expect(Number(enabledPass.update_tag)).toBeGreaterThan(Number(original.update_tag));
+    expect(Number(enabledPass.update_tag)).toBeGreaterThan(
+      Number(original.update_tag),
+    );
     const passCardText = (
       await query("select public.wallet_card('serial-a')::text as card")
     )[0].card;
@@ -566,15 +600,23 @@ describe("actual migration with two tenant roles", () => {
     )[0];
     expect(disabledPass.serial).toBe(original.serial);
     expect(disabledPass.auth_token).toBe(original.auth_token);
-    expect(Number(disabledPass.update_tag)).toBeGreaterThan(Number(enabledPass.update_tag));
+    expect(Number(disabledPass.update_tag)).toBeGreaterThan(
+      Number(enabledPass.update_tag),
+    );
     const disabledCard = JSON.parse(
-      String((await query("select public.wallet_card('serial-a')::text as card"))[0].card),
+      String(
+        (await query("select public.wallet_card('serial-a')::text as card"))[0]
+          .card,
+      ),
     );
     expect(disabledCard.wallet_suggestion_enabled).toBe(false);
     expect(disabledCard.wallet_suggestion_latitude).toBe(null);
   });
   it("undoing an override restores the preceding stamp cooldown", async () => {
     await change("stamp", 8);
+    // Keep event timestamps distinct so PGlite's fast clock cannot make UUID
+    // tie-breaking choose the earlier stamp instead of the later override.
+    await new Promise((resolve) => setTimeout(resolve, 10));
     const before = (
       await as(
         alice,
@@ -618,37 +660,48 @@ describe("actual migration with two tenant roles", () => {
       "update public.customers set stamps=3,version=0,last_stamp_at=null where id=$1",
       [customer],
     );
+    await query("update public.shops set stamp_icon='coffee' where id=$1", [a]);
     const state = async () => {
       const web = (
         await as(null, "select public.read_card($1) as card", [cardToken])
-      )[0].card as { stamps: number; reward_stamps: number };
+      )[0].card as {
+        stamps: number;
+        reward_stamps: number;
+        stamp_icon: string;
+      };
       await db.exec("reset role");
       const wallet = (
-        await query<{ card: { stamps: number; reward_stamps: number } }>(
-          "select public.wallet_card('serial-progress') as card",
-        )
+        await query<{
+          card: { stamps: number; reward_stamps: number; stamp_icon: string };
+        }>("select public.wallet_card('serial-progress') as card")
       )[0].card;
       expect(wallet).toMatchObject({
         stamps: web.stamps,
         reward_stamps: web.reward_stamps,
+        stamp_icon: web.stamp_icon,
       });
-      return visitsRemainingMessage(web.stamps, web.reward_stamps, "ar");
+      return visitsRemainingMessage(
+        web.stamps,
+        web.reward_stamps,
+        "ar",
+        web.stamp_icon,
+      );
     };
 
-    expect(await state()).toBe("باقيلك زيارتين على الحلاقة المجانية");
+    expect(await state()).toBe("باقيلك زيارتين على القهوة المجانية");
     await change("stamp", 0, randomUUID(), customer);
-    expect(await state()).toBe("باقيلك زيارة وحدة على الحلاقة المجانية");
+    expect(await state()).toBe("باقيلك زيارة وحدة على القهوة المجانية");
     await change("undo", 1, randomUUID(), customer);
-    expect(await state()).toBe("باقيلك زيارتين على الحلاقة المجانية");
+    expect(await state()).toBe("باقيلك زيارتين على القهوة المجانية");
     await change("stamp", 2, randomUUID(), customer);
     await db.exec("reset role");
     await query("update public.customers set last_stamp_at=null where id=$1", [
       customer,
     ]);
     await change("stamp", 3, randomUUID(), customer);
-    expect(await state()).toBe("حلاقتك المجانية جاهزة");
+    expect(await state()).toBe("قهوتك المجانية جاهزة");
     await change("redeem", 4, randomUUID(), customer);
-    expect(await state()).toBe("باقيلك 5 زيارات على الحلاقة المجانية");
+    expect(await state()).toBe("باقيلك 5 زيارات على القهوة المجانية");
   });
 
   it("enforces a threshold read from that shop's rule", async () => {

@@ -209,7 +209,9 @@ export async function LoyaltyCard({
                 : stampSymbolKey
             }
             data-stamp-gift-slot={
-              i === rewardStamps - 1 && stamps < rewardStamps ? "true" : undefined
+              i === rewardStamps - 1 && stamps < rewardStamps
+                ? "true"
+                : undefined
             }
           >
             {i === rewardStamps - 1 && stamps < rewardStamps ? (
@@ -221,13 +223,13 @@ export async function LoyaltyCard({
         ))}
       </div>
       <div className="card-rule">
-        <small>{rewardRuleText(rewardStamps, lang)}</small>
+        <small>{rewardRuleText(rewardStamps, lang, stampSymbolKey)}</small>
         <b dir="ltr">
           {stamps} / {rewardStamps}
         </b>
       </div>
       <p className="card-progress-message">
-        {visitsRemainingMessage(stamps, rewardStamps, lang)}
+        {visitsRemainingMessage(stamps, rewardStamps, lang, stampSymbolKey)}
       </p>
       {children}
     </div>
@@ -534,12 +536,19 @@ export async function Details({
             </div>
           </div>
           <div className="notice">
-            <Scissors />
+            <StampSymbol iconKey={resolveStampIconKey(w.shop.stamp_icon)} />
             <div>
               <strong>
-                {visitsRemainingMessage(c.stamps, w.shop.reward_stamps, lang)}
+                {visitsRemainingMessage(
+                  c.stamps,
+                  w.shop.reward_stamps,
+                  lang,
+                  w.shop.stamp_icon,
+                )}
               </strong>
-              <p>{rewardRuleText(w.shop.reward_stamps, lang)}</p>
+              <p>
+                {rewardRuleText(w.shop.reward_stamps, lang, w.shop.stamp_icon)}
+              </p>
             </div>
           </div>
           <LoyaltyControls
@@ -581,7 +590,7 @@ export async function Rewards({ w }: { w: Workspace }) {
     <>
       <Heading
         title={t("المكافآت")}
-        subtitle={rewardRuleText(w.shop.reward_stamps, lang)}
+        subtitle={rewardRuleText(w.shop.reward_stamps, lang, w.shop.stamp_icon)}
       />
       <div className="columns">
         <section className="panel">

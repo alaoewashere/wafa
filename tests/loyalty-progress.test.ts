@@ -1,5 +1,9 @@
 import { describe, expect, test } from "vitest";
-import { rewardRuleText, visitsRemainingMessage } from "@/lib/loyalty-progress";
+import {
+  rewardRuleText,
+  visitsRemainingMessage,
+  walletProgressMessage,
+} from "@/lib/loyalty-progress";
 
 describe("localized reward progress", () => {
   test("Arabic copy matches the two remaining-visit states and ready state", () => {
@@ -40,5 +44,30 @@ describe("localized reward progress", () => {
     expect(rewardRuleText(3, "en")).toBe("After 3 haircuts, your next is free");
     expect(rewardRuleText(3, "tr")).toContain("3 saç kesiminden sonra");
     expect(rewardRuleText(3, "ar")).toContain("3 حلاقات");
+  });
+
+  test("coffee progress and rule copy names coffee in all supported languages", () => {
+    expect(visitsRemainingMessage(3, 5, "ar", "coffee")).toBe(
+      "باقيلك زيارتين على القهوة المجانية",
+    );
+    expect(visitsRemainingMessage(4, 5, "ar", "coffee")).toBe(
+      "باقيلك زيارة وحدة على القهوة المجانية",
+    );
+    expect(visitsRemainingMessage(5, 5, "ar", "coffee")).toBe(
+      "قهوتك المجانية جاهزة",
+    );
+    expect(rewardRuleText(5, "ar", "coffee")).toBe(
+      "بعد 5 أكواب، القهوة التالية هدية",
+    );
+
+    expect(visitsRemainingMessage(4, 5, "en", "coffee")).toBe(
+      "1 visit left until your free coffee",
+    );
+    expect(visitsRemainingMessage(3, 5, "tr", "coffee")).toBe(
+      "Ücretsiz kahveye 2 ziyaret kaldı",
+    );
+    expect(walletProgressMessage(3, 5, "ar", "coffee")).toBe(
+      "باقيلك زيارتين للقهوة المجانية",
+    );
   });
 });

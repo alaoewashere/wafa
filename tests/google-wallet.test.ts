@@ -15,6 +15,7 @@ const card: GoogleWalletCard = {
   name: "Test customer",
   stamps: 2,
   reward_stamps: 5,
+  stamp_icon: "coffee",
   shop_name: "المحل",
   shop_name_en: "Test Barber",
   stamp_token: "b".repeat(64),
@@ -56,6 +57,14 @@ test("creates a localized loyalty pass with the personal scan QR", () => {
     object.classId,
   );
   expect(object.loyaltyPoints.balance.string).toBe("2/5");
+  expect(
+    buildGoogleWalletClass(
+      card,
+      "338800000023242452",
+      "https://wafa.example",
+      "https://wafa.example/brand/wafa-cat.webp",
+    ).textModulesData[0].localizedBody.defaultValue.value,
+  ).toBe("After 5 coffees, your next is free.");
   expect(object.barcode.value).toBe("https://wafa.example/s/" + "b".repeat(64));
 });
 

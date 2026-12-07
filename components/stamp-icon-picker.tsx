@@ -118,11 +118,11 @@ export function StampIconPicker() {
               })}
             </div>
             <div className="card-rule">
-              <small>{rewardRuleText(5, lang)}</small>
+              <small>{rewardRuleText(5, lang, selected)}</small>
               <b dir="ltr">2 / 5</b>
             </div>
             <p className="card-progress-message">
-              {visitsRemainingMessage(2, 5, lang)}
+              {visitsRemainingMessage(2, 5, lang, selected)}
             </p>
           </div>
         </aside>

@@ -6,7 +6,8 @@ import { PKPass } from "passkit-generator";
 import sharp from "sharp";
 import { walletArtwork } from "./wallet-art";
 import { certificatePem, privateKeyPem } from "./wallet-pem";
-import { rewardRuleText, visitsRemainingMessage } from "./loyalty-progress";
+import { rewardRuleText, walletProgressMessage } from "./loyalty-progress";
+import { resolveStampIconKey } from "./stamp-icons";
 import {
   walletLocationForPass,
   type WalletSuggestionSettings,
@@ -41,6 +42,7 @@ export type WalletCard = WalletSuggestionSettings & {
   name: string;
   stamps: number;
   reward_stamps: number;
+  stamp_icon?: string | null;
   version: number;
   shop_name: string;
   shop_name_en?: string;
@@ -93,6 +95,7 @@ export async function buildPass(card: WalletCard, language: string = "ar") {
     },
   }[lang];
   const locations = walletLocationForPass(card, lang);
+  const stampIcon = resolveStampIconKey(card.stamp_icon);
   if (!walletReady()) throw new Error("Wallet signing is not configured");
   const artwork = await readFile(
     join(process.cwd(), "public/brand/wafa-wallet-icon.svg"),
@@ -109,7 +112,12 @@ export async function buildPass(card: WalletCard, language: string = "ar") {
     {
       "icon.png": icon,
       "icon@2x.png": icon2x,
-      ...(await walletArtwork(card.stamps, card.reward_stamps, lang === "ar")),
+      ...(await walletArtwork(
+        card.stamps,
+        card.reward_stamps,
+        lang === "ar",
+        stampIcon,
+      )),
       "pass.json": Buffer.from(
         JSON.stringify({
           formatVersion: 1,
@@ -132,21 +140,20 @@ export async function buildPass(card: WalletCard, language: string = "ar") {
                 value: `${card.stamps}/${card.reward_stamps}`,
               },
             ],
-            primaryFields: [
+            secondaryFields: [
               {
                 key: "reward_progress",
                 label: text.reward,
-                value: visitsRemainingMessage(
+                value: walletProgressMessage(
                   card.stamps,
                   card.reward_stamps,
                   lang,
+                  stampIcon,
                 ),
               },
             ],
-            secondaryFields: [
-              { key: "customer", label: text.customer, value: card.name },
-            ],
             auxiliaryFields: [
+              { key: "customer", label: text.customer, value: card.name },
               {
                 key: "shop",
                 label: text.shop,
@@ -160,7 +167,7 @@ export async function buildPass(card: WalletCard, language: string = "ar") {
               {
                 key: "reward",
                 label: text.reward,
-                value: rewardRuleText(card.reward_stamps, lang),
+                value: rewardRuleText(card.reward_stamps, lang, stampIcon),
               },
             ],
           },
@@ -237,7 +244,8 @@ async function notifyWalletCustomers(customerIds: string[]) {
       .select("device_id")
       .in("customer_id", customerIds.slice(offset, offset + 500));
     if (error) throw error;
-    for (const registration of data ?? []) deviceIds.add(registration.device_id);
+    for (const registration of data ?? [])
+      deviceIds.add(registration.device_id);
   }
   const registeredDevices = [...deviceIds];
   if (!registeredDevices.length) return;

@@ -1,11 +1,28 @@
 import sharp from "sharp";
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
+import { resolveStampIconKey, type StampIconKey } from "./stamp-icons";
+
+const stampArtwork: Record<StampIconKey, string> = {
+  scissors:
+    '<circle cx="-12" cy="-12" r="7"/><circle cx="-12" cy="12" r="7"/><path d="m-6-7 25 24M-6 7 19-17"/>',
+  coffee:
+    '<path d="M-14-7h24v12a10 10 0 0 1-10 10h-4A10 10 0 0 1-14 5zM10-3h4a6 6 0 0 1 0 12h-5M-19 20h38M-6-13v-5m8 5v-5"/>',
+  flower:
+    '<circle cx="0" cy="0" r="5"/><path d="M0-6c-9-3-9-16 0-16s9 13 0 16zm6 6c3-9 16-9 16 0s-13 9-16 0zm-6 6c9 3 9 16 0 16s-9-13 0-16zm-6-6c-3 9-16 9-16 0s13-9 16 0z"/>',
+  star: '<path d="m0-22 6.5 14 15 1.8-11 10.3 3 15L0 11.5-13.5 19l3-15L-21.5-6.2l15-1.8z"/>',
+  heart:
+    '<path d="M0 19S-21 7-21-6c0-9 12-13 21-2C9-19 21-15 21-6 21 7 0 19 0 19z"/>',
+  paw: '<ellipse cx="0" cy="9" rx="12" ry="10"/><ellipse cx="-15" cy="-9" rx="5" ry="7"/><ellipse cx="-5" cy="-16" rx="5" ry="7"/><ellipse cx="6" cy="-16" rx="5" ry="7"/><ellipse cx="16" cy="-9" rx="5" ry="7"/>',
+};
+
 export async function walletArtwork(
   stamps: number,
   rewardStamps: number,
   rtl: boolean,
+  iconKey: StampIconKey | string | null = "scissors",
 ) {
+  const stampIcon = resolveStampIconKey(iconKey);
   const cat = await sharp(
     await readFile(join(process.cwd(), "public/brand/wafa-cat.webp")),
   )
@@ -22,7 +39,7 @@ export async function walletArtwork(
     const icon =
       i === count - 1 && stamps < count
         ? '<rect x="-15" y="-6" width="30" height="25" rx="2"/><path d="M-19-6v-8h38v8M0-14v33M0-14c-22 0-18-20-8-12L0-14c22 0 18-20 8-12Z"/>'
-        : '<circle cx="-12" cy="-12" r="7"/><circle cx="-12" cy="12" r="7"/><path d="m-6-7 25 24M-6 7 19-17"/>';
+        : stampArtwork[stampIcon];
     const scale = radius / 48;
     return `<g transform="translate(${x} 205)"><circle r="${radius}" fill="${filled ? "#e63d3a" : "#131313"}" stroke="${filled ? "#e63d3a" : "#888"}" stroke-width="2" ${filled ? "" : 'stroke-dasharray="5 4"'}/><g transform="scale(${scale})" fill="none" stroke="${filled ? "#131313" : "#f2f2f2"}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">${icon}</g></g>`;
   }).join("");

@@ -114,12 +114,21 @@ test("stamp icon picker previews the selection, preserves the gift slot, and fit
 
     await expect(card.locator('[data-stamp-icon="scissors"]')).toHaveCount(4);
     await expect(card.locator(".card-rule b")).toHaveText("2 / 5");
+    await expect(card.locator(".card-rule small")).toHaveText(
+      "After 5 haircuts, your next is free",
+    );
     await page.getByText("Coffee", { exact: true }).click();
     await expect(
       page.locator('input[name="stamp_icon"][value="coffee"]'),
     ).toBeChecked();
     await expect(card.locator('[data-stamp-icon="coffee"]')).toHaveCount(4);
     await expect(card.locator(".card-rule b")).toHaveText("2 / 5");
+    await expect(card.locator(".card-rule small")).toHaveText(
+      "After 5 coffees, your next is free",
+    );
+    await expect(card.locator(".card-progress-message")).toHaveText(
+      "3 visits left until your free coffee",
+    );
     await expect(
       card.locator('[data-stamp-gift-slot="true"] svg.lucide-gift'),
     ).toHaveCount(1);
@@ -146,5 +155,30 @@ test("stamp icon picker previews the selection, preserves the gift slot, and fit
         () => document.documentElement.scrollWidth <= window.innerWidth,
       ),
     ).toBe(true);
+  }
+
+  await page.context().addCookies([
+    {
+      name: "wafa-language",
+      value: "ar",
+      domain: "localhost",
+      path: "/",
+    },
+  ]);
+  await page.goto("/visual-check/setup");
+  await page.locator('input[name="stamp_icon"][value="coffee"]').check({
+    force: true,
+  });
+  await expect(
+    page.locator(".stamp-icon-preview-card .card-rule small"),
+  ).toHaveText("بعد 5 أكواب، القهوة التالية هدية");
+  await expect(
+    page.locator(".stamp-icon-preview-card .card-progress-message"),
+  ).toHaveText("باقيلك 3 زيارات على القهوة المجانية");
+  for (const width of [320, 390, 1360]) {
+    await page.setViewportSize({ width, height: 1100 });
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth),
+    ).toBe(width);
   }
 });

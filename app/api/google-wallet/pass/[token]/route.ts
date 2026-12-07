@@ -54,6 +54,7 @@ export async function GET(
       name: data.name,
       stamps,
       reward_stamps: rewardStamps,
+      stamp_icon: data.stamp_icon,
       shop_name: data.shop_name,
       shop_name_en: context.shop_name_en ?? undefined,
       stamp_token: data.stamp_token,
