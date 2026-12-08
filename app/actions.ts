@@ -21,7 +21,10 @@ const fields = z.object({
   branch: name,
   zone: timeZone,
 });
-const setupFields = fields.extend({ stamp_icon: z.enum(STAMP_ICON_KEYS) });
+const setupFields = fields.extend({
+  stamp_icon: z.enum(STAMP_ICON_KEYS),
+  reward_stamps: z.coerce.number().int().min(2).max(9),
+});
 const walletSuggestionSchema = z
   .object({
     wallet_suggestion_enabled: z.boolean(),
@@ -132,11 +135,12 @@ export async function setup(
         "تحقق من إحداثيات الفرع ورسائل اقتراح Wallet باللغات الثلاث.",
     };
   const { client } = await verifiedUser();
-  const { stamp_icon, ...workspaceFields } = parsed.data;
+  const { stamp_icon, reward_stamps, ...workspaceFields } = parsed.data;
   const { error } = await client.rpc("setup_workspace_wallet_stamp_icon", {
     ...workspaceFields,
     ...walletSuggestion.data,
     icon_key: stamp_icon,
+    reward_count: reward_stamps,
   });
   if (error)
     return {

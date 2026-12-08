@@ -121,6 +121,12 @@ beforeAll(async () => {
       "utf8",
     ),
   );
+  await db.exec(
+    readFileSync(
+      "supabase/migrations/20261208160144_shop_reward_visit_choice.sql",
+      "utf8",
+    ),
+  );
   slugA = String((await as(alice, "select slug from public.shops"))[0].slug);
   const slugB = String(
     (await as(bob, "select slug from public.shops"))[0].slug,
@@ -263,6 +269,85 @@ describe("actual migration with two tenant roles", () => {
         ],
       ),
     ).rejects.toThrow("invalid_stamp_icon");
+  });
+  it("saves a 2–9 visit reward per shop for web cards and Wallet", async () => {
+    for (const rewardCount of [2, 9]) {
+      const result = await as(
+        alice,
+        "select public.setup_workspace_wallet_stamp_icon($1,$2,$3,$4,false,null,null,$5,$6,$7,$8,$9) as id",
+        [
+          "Atlas",
+          "أطلس",
+          "الأول",
+          "Europe/Istanbul",
+          "إنت قريب من الصالون. افتح بطاقة الأختام.",
+          "You’re near the barbershop. Open your stamp card.",
+          "Salona yakınsınız. Damga kartınızı açın.",
+          "coffee",
+          rewardCount,
+        ],
+      );
+      expect(result[0].id).toBe(a);
+      await db.exec("reset role");
+      const values = (
+        await query(
+          "select (public.read_card($1)->>'reward_stamps')::integer as card_reward, (public.wallet_card('serial-a')->>'reward_stamps')::integer as wallet_reward, (select reward_stamps from public.shops where id=$2) as reward_stamps",
+          [card, a],
+        )
+      )[0];
+      expect(values).toEqual({
+        reward_stamps: rewardCount,
+        card_reward: rewardCount,
+        wallet_reward: rewardCount,
+      });
+    }
+    await db.exec("reset role");
+    expect(
+      (
+        await query("select reward_stamps from public.shops where id=$1", [b])
+      )[0].reward_stamps,
+    ).toBe(5);
+
+    for (const invalidCount of [1, 10]) {
+      await expect(
+        as(
+          alice,
+          "select public.setup_workspace_wallet_stamp_icon($1,$2,$3,$4,false,null,null,$5,$6,$7,$8,$9)",
+          [
+            "Atlas",
+            "أطلس",
+            "الأول",
+            "Europe/Istanbul",
+            "إنت قريب من الصالون. افتح بطاقة الأختام.",
+            "You’re near the barbershop. Open your stamp card.",
+            "Salona yakınsınız. Damga kartınızı açın.",
+            "coffee",
+            invalidCount,
+          ],
+        ),
+      ).rejects.toThrow("invalid_reward_count");
+    }
+
+    await db.exec("reset role");
+    await expect(
+      as(
+        dave,
+        "select public.setup_workspace_wallet_stamp_icon($1,$2,$3,$4,false,null,null,$5,$6,$7,$8,$9)",
+        [
+          "Atlas",
+          "أطلس",
+          "الأول",
+          "Europe/Istanbul",
+          "إنت قريب من الصالون. افتح بطاقة الأختام.",
+          "You’re near the barbershop. Open your stamp card.",
+          "Salona yakınsınız. Damga kartınızı açın.",
+          "coffee",
+          3,
+        ],
+      ),
+    ).rejects.toThrow("unauthorized");
+    await db.exec("reset role");
+    await query("update public.shops set reward_stamps=5 where id=$1", [a]);
   });
   it("unverified and signed-out callers cannot create a workspace", async () => {
     await expect(

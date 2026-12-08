@@ -84,6 +84,7 @@ function workspaceForm({
   latitude = "",
   longitude = "",
   stampIcon = "scissors",
+  rewardStamps = "5",
 } = {}) {
   const f = new FormData();
   f.set("en", "Atlas Barbers");
@@ -91,6 +92,7 @@ function workspaceForm({
   f.set("branch", "Central");
   f.set("zone", "Europe/Istanbul");
   f.set("stamp_icon", stampIcon);
+  f.set("reward_stamps", rewardStamps);
   if (enabled) f.set("wallet_suggestion_enabled", "true");
   if (latitude) f.set("wallet_suggestion_latitude", latitude);
   if (longitude) f.set("wallet_suggestion_longitude", longitude);
@@ -119,6 +121,7 @@ it("workspace setup sends the chosen stamp icon and opt-in details to the atomic
     wallet_suggestion_text_en: "A short English suggestion",
     wallet_suggestion_text_tr: "Kısa Türkçe öneri",
     icon_key: "scissors",
+    reward_count: 5,
   });
 });
 
@@ -130,6 +133,24 @@ it("workspace setup passes a selected coffee icon", async () => {
     expect.objectContaining({ icon_key: "coffee" }),
   );
 });
+
+it("workspace setup passes the selected reward threshold", async () => {
+  const f = workspaceForm({ stampIcon: "coffee", rewardStamps: "2" });
+  await expect(setup({}, f)).rejects.toThrow("REDIRECT /dashboard");
+  expect(mocks.rpc).toHaveBeenCalledWith(
+    "setup_workspace_wallet_stamp_icon",
+    expect.objectContaining({ icon_key: "coffee", reward_count: 2 }),
+  );
+});
+
+it.each(["1", "10", "2.5", "invalid"])(
+  "workspace setup rejects invalid reward threshold %s before calling the database",
+  async (rewardStamps) => {
+    const result = await setup({}, workspaceForm({ rewardStamps }));
+    expect(result).toHaveProperty("error");
+    expect(mocks.rpc).not.toHaveBeenCalled();
+  },
+);
 
 it("workspace setup rejects unknown stamp icon keys before calling the database", async () => {
   const result = await setup({}, workspaceForm({ stampIcon: "skull" }));

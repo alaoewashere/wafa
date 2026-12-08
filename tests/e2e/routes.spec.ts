@@ -129,6 +129,35 @@ test("stamp icon picker previews the selection, preserves the gift slot, and fit
     await expect(card.locator(".card-progress-message")).toHaveText(
       "3 visits left until your free coffee",
     );
+    const rewardSelect = page.locator('select[name="reward_stamps"]');
+    await expect(rewardSelect).toHaveValue("5");
+    await expect(rewardSelect.locator('option[value="2"]')).toHaveText(
+      "2 visits → 3rd is free",
+    );
+    await rewardSelect.selectOption("2");
+    await expect(card.locator(".card-rule b")).toHaveText("1 / 2");
+    await expect(card.locator(".card-rule small")).toHaveText(
+      "After 2 coffees, your next is free",
+    );
+    await expect(card.locator(".card-progress-message")).toHaveText(
+      "1 visit left until your free coffee",
+    );
+    await expect(card.locator(".stamps > span")).toHaveCount(2);
+    await expect(
+      card.locator('[data-stamp-gift-slot="true"] svg.lucide-gift'),
+    ).toHaveCount(1);
+    await rewardSelect.selectOption("9");
+    await expect(card.locator(".card-rule b")).toHaveText("2 / 9");
+    await expect(card.locator(".card-rule small")).toHaveText(
+      "After 9 coffees, your next is free",
+    );
+    await expect(card.locator(".stamps > span")).toHaveCount(9);
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= window.innerWidth,
+      ),
+    ).toBe(true);
+    await rewardSelect.selectOption("5");
     await expect(
       card.locator('[data-stamp-gift-slot="true"] svg.lucide-gift'),
     ).toHaveCount(1);
@@ -175,12 +204,35 @@ test("stamp icon picker previews the selection, preserves the gift slot, and fit
   await expect(
     page.locator(".stamp-icon-preview-card .card-progress-message"),
   ).toHaveText("باقيلك 3 زيارات على القهوة المجانية");
+  const arabicRewardSelect = page.locator('select[name="reward_stamps"]');
+  await expect(
+    arabicRewardSelect.locator('option[value="2"]'),
+  ).toHaveText("بعد زيارتين، الزيارة التالية مجانية");
+  await arabicRewardSelect.selectOption("2");
+  await expect(
+    page.locator(".stamp-icon-preview-card .card-rule b"),
+  ).toHaveText("1 / 2");
+  await expect(
+    page.locator(".stamp-icon-preview-card .card-progress-message"),
+  ).toHaveText("باقيلك زيارة وحدة على القهوة المجانية");
   for (const width of [320, 390, 1360]) {
     await page.setViewportSize({ width, height: 1100 });
     expect(
       await page.evaluate(() => document.documentElement.scrollWidth),
     ).toBe(width);
   }
+  await page.context().addCookies([
+    {
+      name: "wafa-language",
+      value: "tr",
+      domain: "localhost",
+      path: "/",
+    },
+  ]);
+  await page.goto("/visual-check/setup");
+  await expect(
+    page.locator('select[name="reward_stamps"] option[value="2"]'),
+  ).toHaveText("2 ziyaret → 3. ziyaret ücretsiz");
 });
 
 test("customer join language picker switches locale and fits phone widths", async ({

@@ -836,12 +836,14 @@ nav a.active {
 }
 .stamps {
   display: flex;
+  justify-content: center;
   gap: 5px;
   margin: 10px 0;
 }
 .stamps > span {
   width: auto;
   flex: 1 1 0;
+  max-width: 72px;
   min-width: 0;
   aspect-ratio: 1;
   display: flex;
@@ -1926,6 +1928,39 @@ nav a.active {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 9px;
+}
+
+.reward-count-field {
+  display: grid;
+  gap: 6px;
+  margin-top: 16px;
+  color: #131313;
+  font-size: 13px;
+  font-weight: 650;
+}
+
+.reward-count-field select {
+  width: 100%;
+  min-height: 44px;
+  padding: 9px 12px;
+  border: 1px solid var(--border, #e2e1de);
+  border-radius: 11px;
+  background: #fff;
+  color: #131313;
+  font: inherit;
+  font-weight: 500;
+}
+
+.reward-count-field select:focus-visible {
+  outline: 3px solid #131313;
+  outline-offset: 2px;
+}
+
+.reward-count-field small {
+  color: #55544f;
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 1.45;
 }
 
 .stamp-icon-option {
